@@ -6,6 +6,18 @@
 
 ---
 
+## React frontend (GitHub Pages)
+
+In addition to the PHP site, this repository contains a standalone **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + Framer Motion** portfolio app in [`frontend/`](frontend/README.md).
+
+- **Live URL:** <https://samsonmusyoka.github.io/skmusyoka-portfolio/>
+- **Deployed by:** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main` that touches `frontend/` (Pages source must be set to **GitHub Actions**)
+- **Local preview:** `cd frontend && npm install && npm run build && npm run preview` → <http://127.0.0.1:4173/skmusyoka-portfolio/>
+
+The PHP application in the repository root is unchanged and still deployable to any PHP 8.1+ host. See [`frontend/README.md`](frontend/README.md) for the React app's structure, design system and scene details.
+
+---
+
 ## Overview
 
 This repository is the complete source code for **Samson Musyoka (SK Musyoka)** — Cloud Engineer, AWS Solutions Architect, n8n Automation Expert and ICT Consultant serving SMEs and startups in Kenya and worldwide.
@@ -505,11 +517,10 @@ Recommended steps:
 
 ## Validation and CI
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs on every push and pull request to `main`:
+The GitHub Actions workflows in `.github/workflows/` run on every push and pull request to `main`:
 
-- PHP syntax lint (`php -l`) across all PHP files on PHP 8.2 and 8.3
-- JavaScript syntax check (`node --check`) for every file in `assets/js/`
-- XML well-formedness check for SVG files in `assets/img/`
+- `ci.yml` — PHP syntax lint (`php -l`) across all PHP files on PHP 8.2 and 8.3, JavaScript syntax check (`node --check`) for every file in `assets/js/`, and XML well-formedness check for SVG files in `assets/img/`
+- `pages.yml` — builds `frontend/` (React portfolio) with Node 22 and deploys `frontend/dist` to GitHub Pages
 
 Local checks you can run before pushing:
 
