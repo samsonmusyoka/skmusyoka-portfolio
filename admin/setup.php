@@ -75,6 +75,7 @@ if ($pdo instanceof PDO && $setupComplete) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>First-Time Setup · SK Musyoka Admin</title>
+    <link rel="icon" href="<?= e(asset('assets/img/favicon-64.png')) ?>" type="image/png" sizes="64x64">
     <link rel="icon" href="<?= e(asset('assets/img/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
 </head>
@@ -82,7 +83,9 @@ if ($pdo instanceof PDO && $setupComplete) {
 <main class="auth-shell">
     <section class="auth-card auth-card--wide" aria-labelledby="setup-title">
         <a class="admin-brand admin-brand--auth" href="<?= e(url()) ?>">
-            <span class="admin-brand__mark" aria-hidden="true">SM</span>
+            <span class="admin-brand__mark" aria-hidden="true">
+                <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96" decoding="async">
+            </span>
             <span><strong>SK Musyoka</strong><small>Cloud · Automation · ICT</small></span>
         </a>
         <p class="auth-eyebrow">First-time setup</p>

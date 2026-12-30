@@ -100,6 +100,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>Admin Sign In · SK Musyoka</title>
+    <link rel="icon" href="<?= e(asset('assets/img/favicon-64.png')) ?>" type="image/png" sizes="64x64">
     <link rel="icon" href="<?= e(asset('assets/img/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
 </head>
@@ -107,7 +108,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 <main class="auth-shell">
     <section class="auth-card" aria-labelledby="login-title">
         <a class="admin-brand admin-brand--auth" href="<?= e(url()) ?>">
-            <span class="admin-brand__mark" aria-hidden="true">SM</span>
+            <span class="admin-brand__mark" aria-hidden="true">
+                <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96" decoding="async">
+            </span>
             <span><strong>SK Musyoka</strong><small>Cloud · Automation · ICT</small></span>
         </a>
         <p class="auth-eyebrow">Admin access</p>

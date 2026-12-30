@@ -134,7 +134,7 @@ function schema_professional_service(): array
         'alternateName' => 'Samson Musyoka Consulting',
         'url' => $base . '/',
         'image' => $base . '/assets/img/og-cover.svg',
-        'logo' => $base . '/assets/img/logo-mark.svg',
+        'logo' => $base . '/assets/img/skm-logo.png',
         'description' => 'Independent cloud engineering, AWS migration, n8n workflow automation, ICT consulting, and custom software development for SMEs and startups in Kenya and worldwide.',
         'founder' => ['@id' => $base . '/#person'],
         'employee' => ['@id' => $base . '/#person'],

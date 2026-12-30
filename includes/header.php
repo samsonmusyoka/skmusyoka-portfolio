@@ -86,8 +86,9 @@ $jsonLd = json_ld_encode(schema_graph($schemaNodes));
     <meta name="twitter:image" content="<?= e($ogImage) ?>">
     <meta name="twitter:image:alt" content="<?= e($meta['image_alt']) ?>">
 
+    <link rel="icon" href="<?= e(asset('assets/img/favicon-64.png')) ?>" type="image/png" sizes="64x64">
     <link rel="icon" href="<?= e(asset('assets/img/favicon.svg')) ?>" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="<?= e(asset('assets/img/logo-mark.svg')) ?>">
+    <link rel="apple-touch-icon" href="<?= e(asset('assets/img/apple-touch-icon.png')) ?>" sizes="180x180">
     <link rel="preload" href="<?= e(asset('assets/css/style.css')) ?>" as="style">
     <link rel="stylesheet" href="<?= e(asset('assets/css/style.css')) ?>">
 
@@ -111,7 +112,9 @@ $jsonLd = json_ld_encode(schema_graph($schemaNodes));
 <header class="site-header" id="site-header">
     <div class="container header__inner">
         <a class="brand" href="<?= e(url()) ?>" aria-label="Samson Musyoka — home">
-            <span class="brand__mark" aria-hidden="true">SM</span>
+            <span class="brand__mark" aria-hidden="true">
+                <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96" decoding="async">
+            </span>
             <span class="brand__text">
                 <span class="brand__name">Samson Musyoka</span>
                 <span class="brand__role">Cloud · Automation · ICT</span>

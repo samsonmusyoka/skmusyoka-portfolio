@@ -48,7 +48,9 @@ require __DIR__ . '/includes/header.php';
                     <div class="profile-visual__ring profile-visual__ring--one"></div>
                     <div class="profile-visual__ring profile-visual__ring--two"></div>
                     <div class="profile-visual__ring profile-visual__ring--three"></div>
-                    <div class="profile-visual__core">SM<span>Cloud · Automation</span></div>
+                    <div class="profile-visual__core">
+                        <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96">
+                    </div>
                     <span class="profile-visual__node profile-visual__node--one">AWS</span>
                     <span class="profile-visual__node profile-visual__node--two">n8n</span>
                     <span class="profile-visual__node profile-visual__node--three">ICT</span>

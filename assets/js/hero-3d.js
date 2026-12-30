@@ -1,11 +1,18 @@
 /**
- * SK Musyoka — custom "cloud constellation" 3D hero scene.
+ * SK Musyoka — cloud-focused 3D hero scene.
  *
- * A dependency-free 3D engine rendered on a 2D canvas: a rotating wireframe
- * icosahedron core, three orbital rings, six labelled service nodes (AWS, n8n,
- * Docker, Linux, APIs, MySQL), depth-sorted faces and particles, plus subtle
- * pointer parallax. Honours prefers-reduced-motion, pauses off-screen and when
- * the tab is hidden, and caps device pixel ratio for performance.
+ * A dependency-free real-time 3D scene rendered on a 2D canvas. The centrepiece
+ * is a volumetric point-cloud cloud built from eight glowing lobes, wrapped in
+ * an architectural wireframe and surrounded by animated orbital rings. Six
+ * labelled technology nodes (AWS, n8n, Docker, Linux, APIs, MySQL) orbit the
+ * cloud with curved data links and travelling light pulses.
+ *
+ * Features:
+ * - True 3D projection with depth sorting, lighting and gentle pointer parallax
+ * - Animated cloud breathing, twinkling particles and pulsing core glow
+ * - Curved data links with inbound/outbound pulses for every tech node
+ * - Device-pixel-ratio capping, off-screen pause and hidden-tab pause
+ * - Static frame for prefers-reduced-motion and a CSS fallback when no canvas
  */
 (function () {
     'use strict';
@@ -20,84 +27,120 @@
         return;
     }
 
+    var TAU = Math.PI * 2;
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var palette = {
         sky: '#38bdf8',
+        ice: '#bae6fd',
         blue: '#60a5fa',
         indigo: '#818cf8',
+        violet: '#a78bfa',
         emerald: '#34d399',
+        mint: '#6ee7b7',
         amber: '#fbbf24',
         pink: '#f472b6',
         cyan: '#22d3ee',
         text: '#e6f1ff'
     };
 
-    /* ------------------------------------------------------------------
-     * Geometry: a regular icosahedron
-     * ---------------------------------------------------------------- */
-    var PHI = (1 + Math.sqrt(5)) / 2;
-    var RAW_VERTS = [
-        [-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0],
-        [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI],
-        [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1]
-    ];
-    var VERTS = RAW_VERTS.map(function (v) {
-        var len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
-        return { x: v[0] / len, y: v[1] / len, z: v[2] / len };
-    });
-    var FACES = [
-        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
-        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
-        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
-    ];
-    var EDGE_MAP = {};
-    var EDGES = [];
-    FACES.forEach(function (face) {
-        for (var i = 0; i < 3; i++) {
-            var a = face[i];
-            var b = face[(i + 1) % 3];
-            var key = a < b ? a + '-' + b : b + '-' + a;
-            if (!EDGE_MAP[key]) {
-                EDGE_MAP[key] = true;
-                EDGES.push([a, b]);
-            }
-        }
-    });
-
-    /* ------------------------------------------------------------------
-     * Orbiting service nodes and decorative rings
-     * ---------------------------------------------------------------- */
-    var SATELLITES = [
-        { label: 'AWS', r: 2.12, speed: 0.33, phase: 0.25, tiltX: -0.34, tiltZ: 0.16, wobble: 0.26, color: palette.sky },
-        { label: 'n8n', r: 1.86, speed: -0.41, phase: 2.10, tiltX: 0.42, tiltZ: -0.30, wobble: 0.20, color: palette.emerald },
-        { label: 'Docker', r: 2.34, speed: 0.25, phase: 4.05, tiltX: -0.52, tiltZ: -0.34, wobble: 0.28, color: palette.indigo },
-        { label: 'Linux', r: 1.72, speed: 0.46, phase: 5.22, tiltX: 0.24, tiltZ: 0.50, wobble: 0.18, color: palette.amber },
-        { label: 'APIs', r: 2.05, speed: -0.30, phase: 1.15, tiltX: 0.58, tiltZ: 0.24, wobble: 0.24, color: palette.pink },
-        { label: 'MySQL', r: 2.44, speed: 0.21, phase: 3.20, tiltX: -0.14, tiltZ: 0.60, wobble: 0.30, color: palette.cyan }
-    ];
-
-    var RINGS = [
-        { r: 1.72, tiltX: 1.08, tiltZ: 0.28, spin: 0.10 },
-        { r: 2.18, tiltX: -0.52, tiltZ: 0.82, spin: -0.07 },
-        { r: 2.62, tiltX: 0.20, tiltZ: -0.40, spin: 0.05 }
-    ];
-
-    // Deterministic pseudo-random generator for background particles.
-    var seed = 20260118;
+    // Deterministic pseudo-random source so the composition is stable on reload.
+    var seed = 20261230;
     function rand() {
         seed = (seed * 1664525 + 1013904223) % 4294967296;
         return seed / 4294967296;
     }
+
+    /* ------------------------------------------------------------------
+     * Cloud geometry: eight overlapping spherical lobes
+     * ---------------------------------------------------------------- */
+    var CLOUD_LOBES = [
+        { x: 0.00, y: -0.50, z: 0.02, r: 0.50, count: 82, tone: palette.sky },
+        { x: -0.70, y: -0.22, z: 0.10, r: 0.44, count: 72, tone: palette.cyan },
+        { x: 0.68, y: -0.24, z: -0.10, r: 0.45, count: 74, tone: palette.indigo },
+        { x: -1.09, y: 0.18, z: -0.04, r: 0.42, count: 68, tone: palette.blue },
+        { x: 1.07, y: 0.18, z: 0.02, r: 0.43, count: 68, tone: palette.sky },
+        { x: -0.42, y: 0.27, z: 0.14, r: 0.56, count: 80, tone: palette.blue },
+        { x: 0.40, y: 0.27, z: -0.12, r: 0.56, count: 80, tone: palette.indigo },
+        { x: 0.00, y: 0.04, z: 0.00, r: 0.62, count: 94, tone: palette.cyan }
+    ];
+
+    // Architectural mesh links between lobe centres (drawn in depth order).
+    var CLOUD_LINKS = [
+        [7, 0], [7, 1], [7, 2], [7, 5], [7, 6], [7, 3], [7, 4],
+        [0, 1], [0, 2], [1, 3], [2, 4], [1, 5], [2, 6], [3, 5], [4, 6], [5, 6]
+    ];
+
+    var CLOUD_PARTICLE_TONES = [
+        '#e0f2fe', '#bae6fd', '#7dd3fc', '#60a5fa', '#a5b4fc', '#6ee7b7'
+    ];
+
+    var CLOUD_PARTICLES = [];
+    CLOUD_LOBES.forEach(function (lobe, lobeIndex) {
+        var count = lobe.count;
+        for (var i = 0; i < count; i++) {
+            var y = 1 - ((i + 0.5) / count) * 2;
+            var ring = Math.sqrt(Math.max(0, 1 - y * y));
+            var theta = Math.PI * (1 + Math.sqrt(5)) * (i + 0.5) + lobeIndex * 0.7;
+            var shell = lobe.r * (0.94 + rand() * 0.10);
+            var px = lobe.x + Math.cos(theta) * ring * shell;
+            var py = lobe.y + y * shell * 0.90;
+            var pz = lobe.z + Math.sin(theta) * ring * shell;
+            var pick = rand();
+            var tone;
+            if (pick > 0.88) {
+                tone = CLOUD_PARTICLE_TONES[5];
+            } else if (pick > 0.66) {
+                tone = CLOUD_PARTICLE_TONES[4];
+            } else if (pick > 0.40) {
+                tone = CLOUD_PARTICLE_TONES[3];
+            } else if (pick > 0.18) {
+                tone = CLOUD_PARTICLE_TONES[2];
+            } else {
+                tone = CLOUD_PARTICLE_TONES[Math.floor(rand() * 2)];
+            }
+            CLOUD_PARTICLES.push({
+                x: px,
+                y: py,
+                z: pz,
+                size: 0.7 + rand() * 1.55,
+                tone: tone,
+                phase: rand() * TAU,
+                speed: 0.65 + rand() * 1.1,
+                spark: rand() > 0.84
+            });
+        }
+    });
+
+    /* ------------------------------------------------------------------
+     * Orbiting technology nodes and orbital rings
+     * ---------------------------------------------------------------- */
+    var SATELLITES = [
+        { label: 'AWS', r: 2.06, speed: 0.31, phase: 0.25, tiltX: -0.30, tiltZ: 0.16, wobble: 0.22, color: palette.sky },
+        { label: 'n8n', r: 1.82, speed: -0.39, phase: 2.10, tiltX: 0.42, tiltZ: -0.30, wobble: 0.18, color: palette.emerald },
+        { label: 'Docker', r: 2.28, speed: 0.24, phase: 4.05, tiltX: -0.52, tiltZ: -0.34, wobble: 0.24, color: palette.indigo },
+        { label: 'Linux', r: 1.74, speed: 0.44, phase: 5.22, tiltX: 0.24, tiltZ: 0.50, wobble: 0.16, color: palette.amber },
+        { label: 'APIs', r: 2.04, speed: -0.28, phase: 1.15, tiltX: 0.58, tiltZ: 0.24, wobble: 0.22, color: palette.pink },
+        { label: 'MySQL', r: 2.38, speed: 0.19, phase: 3.20, tiltX: -0.14, tiltZ: 0.60, wobble: 0.26, color: palette.cyan }
+    ];
+
+    var RINGS = [
+        { r: 1.84, tiltX: 1.08, tiltZ: 0.28, spin: 0.10, markerSpeed: 0.32, offset: 0.5, color: palette.sky },
+        { r: 2.26, tiltX: -0.52, tiltZ: 0.82, spin: -0.07, markerSpeed: -0.26, offset: 2.4, color: palette.emerald },
+        { r: 2.66, tiltX: 0.20, tiltZ: -0.40, spin: 0.05, markerSpeed: 0.21, offset: 4.4, color: palette.indigo }
+    ];
+
     var STARS = [];
-    for (var s = 0; s < 64; s++) {
+    for (var s = 0; s < 96; s++) {
+        var starPick = rand();
         STARS.push({
-            x: (rand() * 2 - 1) * 3.1,
-            y: (rand() * 2 - 1) * 2.1,
-            z: (rand() * 2 - 1) * 2.8,
-            size: 0.7 + rand() * 1.5,
-            alpha: 0.18 + rand() * 0.55,
-            speed: 0.03 + rand() * 0.07
+            x: (rand() * 2 - 1) * 3.2,
+            y: (rand() * 2 - 1) * 2.2,
+            z: (rand() * 2 - 1) * 3.0,
+            size: 0.65 + rand() * 1.6,
+            alpha: 0.16 + rand() * 0.52,
+            speed: 0.03 + rand() * 0.065,
+            phase: rand() * TAU,
+            tone: starPick > 0.82 ? palette.mint : (starPick > 0.55 ? palette.indigo : palette.ice)
         });
     }
 
@@ -105,7 +148,9 @@
     var height = 0;
     var dpr = 1;
     var unit = 100;
-    var cam = 4.8;
+    var originX = 0;
+    var originY = 0;
+    var cam = 5.2;
     var mouseX = 0;
     var mouseY = 0;
     var targetX = 0;
@@ -120,6 +165,10 @@
     /* ------------------------------------------------------------------
      * Math helpers
      * ---------------------------------------------------------------- */
+    function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
     function rotate(p, yaw, pitch, roll) {
         var cy = Math.cos(yaw), sy = Math.sin(yaw);
         var cx = Math.cos(pitch), sx = Math.sin(pitch);
@@ -148,23 +197,13 @@
     }
 
     function project(p) {
-        var scale = cam / Math.max(1.4, cam - p.z);
+        var scale = cam / Math.max(1.6, cam - p.z);
         return {
-            x: width / 2 + p.x * unit * scale,
-            y: height / 2 + p.y * unit * scale,
+            x: originX + p.x * unit * scale,
+            y: originY + p.y * unit * scale,
             scale: scale,
             z: p.z
         };
-    }
-
-    function satelliteWorld(sat, t) {
-        var angle = sat.phase + t * sat.speed;
-        var p = {
-            x: Math.cos(angle) * sat.r,
-            y: Math.sin(angle * 1.25 + sat.phase) * sat.wobble,
-            z: Math.sin(angle) * sat.r
-        };
-        return tiltPoint(p, sat.tiltX, sat.tiltZ);
     }
 
     function roundRect(context, x, y, w, h, r) {
@@ -184,18 +223,52 @@
             clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
         }
         var num = parseInt(clean, 16);
-        return 'rgba(' + ((num >> 16) & 255) + ',' + ((num >> 8) & 255) + ',' + (num & 255) + ',' + alpha + ')';
+        return 'rgba(' + ((num >> 16) & 255) + ',' + ((num >> 8) & 255) + ',' + (num & 255) + ',' + alpha.toFixed(3) + ')';
+    }
+
+    function drawGlow(x, y, radius, hex, alpha) {
+        if (radius <= 0 || alpha <= 0) {
+            return;
+        }
+        var grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        grad.addColorStop(0, rgba(hex, alpha));
+        grad.addColorStop(0.42, rgba(hex, alpha * 0.42));
+        grad.addColorStop(1, rgba(hex, 0));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, TAU);
+        ctx.fill();
+    }
+
+    function quadPoint(p0, cx, cy, p1, t) {
+        var u = 1 - t;
+        return {
+            x: u * u * p0.x + 2 * u * t * cx + t * t * p1.x,
+            y: u * u * p0.y + 2 * u * t * cy + t * t * p1.y
+        };
+    }
+
+    function satelliteWorld(sat, t) {
+        var angle = sat.phase + t * sat.speed;
+        var p = {
+            x: Math.cos(angle) * sat.r,
+            y: Math.sin(angle * 1.25 + sat.phase) * sat.wobble,
+            z: Math.sin(angle) * sat.r
+        };
+        return tiltPoint(p, sat.tiltX + mouseY * 0.07, sat.tiltZ + mouseX * 0.07);
     }
 
     function resize() {
         var rect = wrap.getBoundingClientRect();
         width = Math.max(260, Math.round(rect.width));
         height = Math.max(260, Math.round(rect.height));
-        dpr = Math.min(2, window.devicePixelRatio || 1);
+        dpr = Math.min(1.75, window.devicePixelRatio || 1);
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         unit = Math.min(width, height) * 0.185;
+        originX = width / 2;
+        originY = height * 0.485;
 
         if (reduceMotion || !isRunning) {
             draw(elapsed);
@@ -208,30 +281,64 @@
     function drawBackdrop(time) {
         ctx.clearRect(0, 0, width, height);
 
-        var cx = width / 2;
-        var cy = height / 2;
-        var glow = ctx.createRadialGradient(cx, cy, unit * 0.1, cx, cy, Math.max(width, height) * 0.72);
-        glow.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
-        glow.addColorStop(0.42, 'rgba(37, 99, 235, 0.07)');
-        glow.addColorStop(0.72, 'rgba(52, 211, 153, 0.03)');
+        var glow = ctx.createRadialGradient(originX, originY, unit * 0.2, originX, originY, Math.max(width, height) * 0.74);
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.15)');
+        glow.addColorStop(0.36, 'rgba(37, 99, 235, 0.085)');
+        glow.addColorStop(0.68, 'rgba(52, 211, 153, 0.035)');
         glow.addColorStop(1, 'rgba(7, 17, 31, 0)');
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, width, height);
 
-        // Star field in 3D, slowly rotating with gentle parallax.
+        // Two drifting colour accents for depth behind the cloud.
+        drawGlow(originX - unit * 1.5 + mouseX * 24, originY - unit * 0.5 + mouseY * 14, unit * 1.6, palette.indigo, 0.09);
+        drawGlow(originX + unit * 1.55 + mouseX * -18, originY + unit * 0.75 + mouseY * -12, unit * 1.5, palette.emerald, 0.065);
+
+        // Faint data-floor rings beneath the cloud.
+        for (var g = 0; g < 3; g++) {
+            var floorRadius = 2.15 + g * 0.55;
+            ctx.beginPath();
+            for (var a = 0; a <= 72; a++) {
+                var angle = (a / 72) * TAU;
+                var fp = project({ x: Math.cos(angle) * floorRadius, y: 1.58, z: Math.sin(angle) * floorRadius });
+                if (a === 0) {
+                    ctx.moveTo(fp.x, fp.y);
+                } else {
+                    ctx.lineTo(fp.x, fp.y);
+                }
+            }
+            ctx.strokeStyle = 'rgba(125, 211, 252, ' + (0.055 - g * 0.012).toFixed(3) + ')';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // 3D star / data-mote field with subtle parallax.
         for (var i = 0; i < STARS.length; i++) {
             var star = STARS[i];
-            var angle = time * star.speed + mouseX * 0.18;
-            var p = rotate({ x: star.x, y: star.y, z: star.z }, angle, -0.12 + mouseY * 0.12, 0);
+            var starAngle = time * star.speed + mouseX * 0.14;
+            var p = rotate({ x: star.x, y: star.y, z: star.z }, starAngle, -0.10 + mouseY * 0.12, 0);
             var scr = project(p);
-            if (scr.x < -10 || scr.x > width + 10 || scr.y < -10 || scr.y > height + 10) {
+            if (scr.x < -14 || scr.x > width + 14 || scr.y < -14 || scr.y > height + 14) {
                 continue;
             }
-            var twinkle = 0.72 + Math.sin(time * 1.4 + i * 1.7) * 0.28;
+            var twinkle = 0.72 + Math.sin(time * 1.35 + star.phase) * 0.28;
+            var alpha = clamp(star.alpha * twinkle * (0.55 + scr.scale * 0.45), 0, 0.85);
+            var radius = Math.max(0.55, star.size * scr.scale);
+
             ctx.beginPath();
-            ctx.fillStyle = 'rgba(186, 230, 253, ' + (star.alpha * twinkle).toFixed(3) + ')';
-            ctx.arc(scr.x, scr.y, star.size * scr.scale, 0, Math.PI * 2);
+            ctx.fillStyle = rgba(star.tone, alpha);
+            ctx.arc(scr.x, scr.y, radius, 0, TAU);
             ctx.fill();
+
+            if (star.size > 1.95) {
+                ctx.beginPath();
+                ctx.strokeStyle = rgba(star.tone, alpha * 0.38);
+                ctx.lineWidth = 0.8;
+                ctx.moveTo(scr.x - radius * 3.1, scr.y);
+                ctx.lineTo(scr.x + radius * 3.1, scr.y);
+                ctx.moveTo(scr.x, scr.y - radius * 3.1);
+                ctx.lineTo(scr.x, scr.y + radius * 3.1);
+                ctx.stroke();
+            }
         }
     }
 
@@ -239,11 +346,12 @@
         for (var r = 0; r < RINGS.length; r++) {
             var ring = RINGS[r];
             var spin = time * ring.spin;
+
+            // Faint orbit path.
             ctx.beginPath();
-            for (var i = 0; i <= 84; i++) {
-                var a = (i / 84) * Math.PI * 2;
-                var base = { x: Math.cos(a + spin) * ring.r, y: 0, z: Math.sin(a + spin) * ring.r };
-                var p = tiltPoint(base, ring.tiltX, ring.tiltZ);
+            for (var i = 0; i <= 96; i++) {
+                var a = (i / 96) * TAU + spin;
+                var p = tiltPoint({ x: Math.cos(a) * ring.r, y: 0, z: Math.sin(a) * ring.r }, ring.tiltX, ring.tiltZ);
                 var scr = project(p);
                 if (i === 0) {
                     ctx.moveTo(scr.x, scr.y);
@@ -251,115 +359,50 @@
                     ctx.lineTo(scr.x, scr.y);
                 }
             }
-            ctx.strokeStyle = 'rgba(125, 211, 252, 0.11)';
+            ctx.strokeStyle = rgba(ring.color, 0.11);
             ctx.lineWidth = 1;
             ctx.stroke();
 
-            // A bright travelling marker on each ring.
-            var markerAngle = time * (0.35 + r * 0.08) + r * 2.1;
-            var markerBase = { x: Math.cos(markerAngle) * ring.r, y: 0, z: Math.sin(markerAngle) * ring.r };
-            var marker = project(tiltPoint(markerBase, ring.tiltX, ring.tiltZ));
-            var markerRadius = Math.max(1.4, 2.2 * marker.scale);
+            // Bright animated arc travelling along the orbit.
+            var markerAngle = time * ring.markerSpeed + ring.offset;
             ctx.beginPath();
-            ctx.fillStyle = rgba(r === 1 ? palette.emerald : palette.sky, 0.75);
-            ctx.arc(marker.x, marker.y, markerRadius, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    function drawCore(time) {
-        var yaw = time * 0.26 + mouseX * 0.42;
-        var pitch = -0.34 + Math.sin(time * 0.37) * 0.11 + mouseY * 0.24;
-        var roll = Math.sin(time * 0.19) * 0.10;
-
-        var rotated = VERTS.map(function (v) {
-            return rotate(v, yaw, pitch, roll);
-        });
-        var projected = rotated.map(project);
-
-        // Soft core halo.
-        var halo = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, unit * 1.95);
-        halo.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-        halo.addColorStop(0.5, 'rgba(59, 130, 246, 0.08)');
-        halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(width / 2, height / 2, unit * 1.95, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Depth-sorted faces: far to near.
-        var faces = FACES.map(function (face, index) {
-            var z = (rotated[face[0]].z + rotated[face[1]].z + rotated[face[2]].z) / 3;
-            return { face: face, z: z, index: index };
-        }).sort(function (a, b) { return a.z - b.z; });
-
-        for (var f = 0; f < faces.length; f++) {
-            var item = faces[f];
-            var depth = Math.max(0, Math.min(1, (item.z + 1) / 2));
-            var a0 = projected[item.face[0]];
-            var a1 = projected[item.face[1]];
-            var a2 = projected[item.face[2]];
-
-            ctx.beginPath();
-            ctx.moveTo(a0.x, a0.y);
-            ctx.lineTo(a1.x, a1.y);
-            ctx.lineTo(a2.x, a2.y);
-            ctx.closePath();
-
-            var faceColor = item.index % 3 === 0 ? palette.indigo : palette.sky;
-            ctx.fillStyle = rgba(faceColor, 0.025 + depth * 0.085);
-            ctx.fill();
-        }
-
-        // Depth-sorted edges.
-        var edges = EDGES.map(function (edge) {
-            return {
-                a: edge[0],
-                b: edge[1],
-                z: (rotated[edge[0]].z + rotated[edge[1]].z) / 2
-            };
-        }).sort(function (a, b) { return a.z - b.z; });
-
-        for (var e = 0; e < edges.length; e++) {
-            var edge = edges[e];
-            var pa = projected[edge.a];
-            var pb = projected[edge.b];
-            var front = Math.max(0, Math.min(1, (edge.z + 1) / 2));
-
-            ctx.beginPath();
-            ctx.moveTo(pa.x, pa.y);
-            ctx.lineTo(pb.x, pb.y);
-            ctx.strokeStyle = edge.z > 0
-                ? 'rgba(125, 211, 252, ' + (0.28 + front * 0.42).toFixed(3) + ')'
-                : 'rgba(96, 165, 250, ' + (0.10 + front * 0.16).toFixed(3) + ')';
-            ctx.lineWidth = edge.z > 0 ? 1.25 : 0.9;
-            ctx.stroke();
-        }
-
-        // Vertex beacons on the front of the core.
-        for (var v = 0; v < projected.length; v++) {
-            if (rotated[v].z <= 0.05) {
-                continue;
+            for (var j = 0; j <= 22; j++) {
+                var arcAngle = markerAngle - 0.34 + (j / 22) * 0.68 + spin;
+                var ap = tiltPoint({ x: Math.cos(arcAngle) * ring.r, y: 0, z: Math.sin(arcAngle) * ring.r }, ring.tiltX, ring.tiltZ);
+                var ascr = project(ap);
+                if (j === 0) {
+                    ctx.moveTo(ascr.x, ascr.y);
+                } else {
+                    ctx.lineTo(ascr.x, ascr.y);
+                }
             }
-            var pv = projected[v];
-            var radius = Math.max(1.2, 2.1 * pv.scale);
+            ctx.strokeStyle = rgba(ring.color, 0.52);
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            // Leading beacon with soft glow.
+            var markerBase = { x: Math.cos(markerAngle + spin) * ring.r, y: 0, z: Math.sin(markerAngle + spin) * ring.r };
+            var marker = project(tiltPoint(markerBase, ring.tiltX, ring.tiltZ));
+            var markerRadius = Math.max(1.6, 2.4 * marker.scale);
+            drawGlow(marker.x, marker.y, unit * 0.18, ring.color, 0.55);
             ctx.beginPath();
-            ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
-            ctx.arc(pv.x, pv.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = rgba(ring.color, 0.96);
+            ctx.arc(marker.x, marker.y, markerRadius, 0, TAU);
             ctx.fill();
 
+            // Secondary faint trailing bead.
+            var trailAngle = markerAngle - 0.68 + spin;
+            var trailBase = { x: Math.cos(trailAngle) * ring.r, y: 0, z: Math.sin(trailAngle) * ring.r };
+            var trail = project(tiltPoint(trailBase, ring.tiltX, ring.tiltZ));
             ctx.beginPath();
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-            ctx.arc(pv.x, pv.y, radius * 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = rgba(ring.color, 0.45);
+            ctx.arc(trail.x, trail.y, Math.max(1, markerRadius * 0.56), 0, TAU);
             ctx.fill();
         }
     }
 
-    function drawSatellites(time) {
-        var centre = project({ x: 0, y: 0, z: 0 });
-        var fontBase = Math.max(11, Math.min(12.5, width / 46));
-
-        var nodes = SATELLITES.map(function (sat, index) {
+    function computeNodes(time) {
+        return SATELLITES.map(function (sat, index) {
             var world = satelliteWorld(sat, time);
             return {
                 sat: sat,
@@ -367,88 +410,268 @@
                 world: world,
                 scr: project(world)
             };
-        }).sort(function (a, b) { return a.world.z - b.world.z; });
+        });
+    }
+
+    function drawLinks(nodes, time) {
+        var anchor = { x: originX, y: originY + unit * 0.06 };
 
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
             var sat = node.sat;
             var scr = node.scr;
-            var depth = Math.max(0, Math.min(1, (node.world.z + 2.5) / 5));
+            var depth = clamp((node.world.z + 2.6) / 5.2, 0, 1);
+            var dx = scr.x - anchor.x;
+            var dy = scr.y - anchor.y;
+            var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            var bend = (node.index % 2 === 0 ? 1 : -1) * Math.min(52, dist * 0.13);
+            var cx = anchor.x + dx * 0.5 + (-dy / dist) * bend;
+            var cy = anchor.y + dy * 0.5 + (dx / dist) * bend;
 
-            // Connection line with a travelling pulse.
-            var lineGrad = ctx.createLinearGradient(centre.x, centre.y, scr.x, scr.y);
-            lineGrad.addColorStop(0, rgba(sat.color, 0.05));
-            lineGrad.addColorStop(0.55, rgba(sat.color, 0.18 + depth * 0.18));
-            lineGrad.addColorStop(1, rgba(sat.color, 0.48));
+            // Curved data link.
+            var grad = ctx.createLinearGradient(anchor.x, anchor.y, scr.x, scr.y);
+            grad.addColorStop(0, rgba(sat.color, 0.03));
+            grad.addColorStop(0.5, rgba(sat.color, 0.12 + depth * 0.10));
+            grad.addColorStop(1, rgba(sat.color, 0.40 + depth * 0.16));
             ctx.beginPath();
-            ctx.moveTo(centre.x, centre.y);
-            ctx.lineTo(scr.x, scr.y);
-            ctx.strokeStyle = lineGrad;
-            ctx.lineWidth = 1;
+            ctx.moveTo(anchor.x, anchor.y);
+            ctx.quadraticCurveTo(cx, cy, scr.x, scr.y);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 0.85 + depth * 0.55;
             ctx.stroke();
 
-            var pulse = (time * 0.22 + node.index * 0.173) % 1;
-            var px = centre.x + (scr.x - centre.x) * pulse;
-            var py = centre.y + (scr.y - centre.y) * pulse;
+            // Two pulses per link: one inbound from the node, one outbound.
+            for (var p = 0; p < 2; p++) {
+                var progress = (time * (0.16 + p * 0.035) + node.index * 0.19 + p * 0.47) % 1;
+                var t = p === 0 ? 1 - progress : progress;
+                var point = quadPoint(anchor, cx, cy, scr, t);
+                var travelFade = p === 0 ? clamp(1 - Math.abs(t - 0.08) * 0.8, 0.25, 1) : clamp(1 - t * 0.55, 0.35, 1);
+                var pulseRadius = Math.max(1.8, 2.6 * scr.scale);
+
+                drawGlow(point.x, point.y, pulseRadius * 4.2, sat.color, (0.42 + depth * 0.22) * travelFade);
+                ctx.beginPath();
+                ctx.fillStyle = rgba(sat.color, 0.95 * travelFade);
+                ctx.arc(point.x, point.y, pulseRadius, 0, TAU);
+                ctx.fill();
+
+                // Short comet tail behind the pulse.
+                var tailT = p === 0 ? Math.min(1, t + 0.045) : Math.max(0, t - 0.045);
+                var tail = quadPoint(anchor, cx, cy, scr, tailT);
+                ctx.beginPath();
+                ctx.fillStyle = rgba(sat.color, 0.38 * travelFade);
+                ctx.arc(tail.x, tail.y, pulseRadius * 0.62, 0, TAU);
+                ctx.fill();
+            }
+        }
+    }
+
+    function drawCloud(time) {
+        var yaw = Math.sin(time * 0.20) * 0.26 + mouseX * 0.36;
+        var pitch = -0.12 + Math.sin(time * 0.31) * 0.055 + mouseY * 0.20;
+        var roll = Math.sin(time * 0.17) * 0.035;
+        var breathe = 1 + Math.sin(time * 0.9) * 0.022;
+        var pulse = 0.5 + 0.5 * Math.sin(time * 1.15);
+
+        // Outer atmospheric halos.
+        drawGlow(originX, originY + unit * 0.08, unit * 2.75, palette.blue, 0.14 + pulse * 0.035);
+        drawGlow(originX, originY + unit * 0.02, unit * 1.82, palette.sky, 0.15 + pulse * 0.045);
+
+        // Soft volumetric lobe glow, depth sorted far to near.
+        var rotatedLobes = CLOUD_LOBES.map(function (lobe, index) {
+            var rp = rotate({ x: lobe.x, y: lobe.y, z: lobe.z }, yaw, pitch, roll);
+            return { lobe: lobe, index: index, rp: rp, scr: project(rp) };
+        });
+
+        var lobeOrder = rotatedLobes.slice().sort(function (a, b) {
+            return a.rp.z - b.rp.z;
+        });
+
+        for (var l = 0; l < lobeOrder.length; l++) {
+            var item = lobeOrder[l];
+            var lobe = item.lobe;
+            var lscr = item.scr;
+            var depth = clamp((item.rp.z + 1.25) / 2.5, 0, 1);
+            var lfo = Math.sin(time * 0.8 + item.index * 1.1) * 0.025;
+            var rad = lobe.r * unit * lscr.scale * (0.96 + lfo) * breathe;
+
+            ctx.save();
+            ctx.translate(lscr.x, lscr.y);
+            ctx.scale(1, 0.86);
+            var g = ctx.createRadialGradient(-rad * 0.18, -rad * 0.22, rad * 0.04, 0, 0, rad);
+            g.addColorStop(0, 'rgba(224, 242, 254, ' + (0.26 + depth * 0.14).toFixed(3) + ')');
+            g.addColorStop(0.34, rgba(lobe.tone, 0.22 + depth * 0.12));
+            g.addColorStop(0.72, rgba(palette.blue, 0.15 + depth * 0.08));
+            g.addColorStop(0.92, rgba(palette.indigo, 0.08 + depth * 0.05));
+            g.addColorStop(1, 'rgba(11, 29, 63, 0)');
+            ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.fillStyle = rgba(sat.color, 0.9 * (1 - Math.abs(pulse - 0.5)));
-            ctx.arc(px, py, 2.1 + (1 - depth) * 0.5, 0, Math.PI * 2);
+            ctx.arc(0, 0, rad, 0, TAU);
             ctx.fill();
 
-            // Label pill offset away from the core.
-            var dx = scr.x - centre.x;
-            var dy = scr.y - centre.y;
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(147, 197, 253, ' + (0.07 + depth * 0.07).toFixed(3) + ')';
+            ctx.lineWidth = 1;
+            ctx.arc(0, 0, rad * 0.94, 0, TAU);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(186, 230, 253, ' + (0.16 + depth * 0.16).toFixed(3) + ')';
+            ctx.lineWidth = Math.max(1.1, rad * 0.018);
+            ctx.arc(0, 0, rad * 0.91, Math.PI * 1.04, Math.PI * 1.82);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Internal architecture mesh connecting lobe centres.
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.10)';
+        ctx.lineWidth = 1;
+        for (var c = 0; c < CLOUD_LINKS.length; c++) {
+            var a = rotatedLobes[CLOUD_LINKS[c][0]];
+            var b = rotatedLobes[CLOUD_LINKS[c][1]];
+            ctx.beginPath();
+            ctx.moveTo(a.scr.x, a.scr.y);
+            ctx.lineTo(b.scr.x, b.scr.y);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // Point-cloud shell: the clearest read of the 3D cloud form.
+        var points = CLOUD_PARTICLES.map(function (p) {
+            var rp = rotate(p, yaw, pitch, roll);
+            return { p: p, rp: rp, scr: project(rp) };
+        }).sort(function (a, b) {
+            return a.rp.z - b.rp.z;
+        });
+
+        for (var i = 0; i < points.length; i++) {
+            var pt = points[i];
+            var p = pt.p;
+            var ps = pt.scr;
+            var pDepth = clamp((pt.rp.z + 1.25) / 2.5, 0, 1);
+            var twinkle = 0.72 + 0.28 * Math.sin(time * p.speed + p.phase);
+            var alpha = (0.16 + pDepth * 0.68) * twinkle;
+            var radius = Math.max(0.55, p.size * ps.scale * (0.74 + pDepth * 0.55));
+
+            if (p.spark && pDepth > 0.5) {
+                ctx.beginPath();
+                ctx.fillStyle = rgba(p.tone, 0.11 * pDepth * twinkle);
+                ctx.arc(ps.x, ps.y, radius * 3.4, 0, TAU);
+                ctx.fill();
+            }
+
+            ctx.beginPath();
+            ctx.fillStyle = rgba(p.tone, alpha);
+            ctx.arc(ps.x, ps.y, radius, 0, TAU);
+            ctx.fill();
+        }
+
+        // Bright cloud core.
+        drawGlow(originX, originY + unit * 0.02, unit * (0.76 + pulse * 0.08), palette.ice, 0.18 + pulse * 0.07);
+        drawGlow(originX, originY + unit * 0.02, unit * (0.24 + pulse * 0.045), '#f0f9ff', 0.42 + pulse * 0.12);
+    }
+
+    function drawSatellites(nodes, time) {
+        var fontBase = Math.max(11, Math.min(12.5, width / 46));
+
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var sat = node.sat;
+            var scr = node.scr;
+            var depth = clamp((node.world.z + 2.6) / 5.2, 0, 1);
+            var scale = scr.scale;
+            var nodeRadius = Math.max(7, 10.5 * scale);
+            var beat = 0.5 + 0.5 * Math.sin(time * 1.25 + node.index * 1.41);
+
+            // Halo and dashed orbital ring around the node badge.
+            drawGlow(scr.x, scr.y, nodeRadius * (2.7 + beat * 0.8), sat.color, 0.17 + beat * 0.18);
+
+            ctx.save();
+            ctx.translate(scr.x, scr.y);
+            ctx.rotate(time * 0.42 * (node.index % 2 ? 1 : -1) + node.index);
+            if (ctx.setLineDash) {
+                ctx.setLineDash([4, 5]);
+            }
+            ctx.beginPath();
+            ctx.arc(0, 0, nodeRadius + 5.5, 0, TAU);
+            ctx.strokeStyle = rgba(sat.color, 0.28 + depth * 0.22);
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            if (ctx.setLineDash) {
+                ctx.setLineDash([]);
+            }
+            ctx.restore();
+
+            // Glass node body.
+            var bodyGrad = ctx.createRadialGradient(
+                scr.x - nodeRadius * 0.32,
+                scr.y - nodeRadius * 0.36,
+                0,
+                scr.x,
+                scr.y,
+                nodeRadius * 1.12
+            );
+            bodyGrad.addColorStop(0, 'rgba(22, 46, 82, 0.97)');
+            bodyGrad.addColorStop(1, 'rgba(4, 10, 24, 0.97)');
+            ctx.beginPath();
+            ctx.fillStyle = bodyGrad;
+            ctx.arc(scr.x, scr.y, nodeRadius, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = rgba(sat.color, 0.90);
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.fillStyle = sat.color;
+            ctx.arc(scr.x, scr.y, Math.max(2.2, nodeRadius * 0.34), 0, TAU);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+            ctx.arc(scr.x - nodeRadius * 0.25, scr.y - nodeRadius * 0.28, Math.max(0.8, nodeRadius * 0.10), 0, TAU);
+            ctx.fill();
+
+            // Label pill offset away from the cloud.
+            var dx = scr.x - originX;
+            var dy = scr.y - originY;
             var dist = Math.sqrt(dx * dx + dy * dy) || 1;
-            var offset = Math.max(22, 26 * scr.scale);
+            var offset = Math.max(22, 27 * scale);
             var labelX = scr.x + (dx / dist) * offset;
             var labelY = scr.y + (dy / dist) * offset - 1;
 
             ctx.font = '600 ' + fontBase.toFixed(1) + 'px "Segoe UI", system-ui, -apple-system, sans-serif';
             var textWidth = ctx.measureText(sat.label).width;
             var padX = 9;
-            var pillWidth = textWidth + padX * 2 + 11;
+            var pillWidth = textWidth + padX * 2 + 12;
             var pillHeight = 25;
-            labelX = Math.max(pillWidth / 2 + 4, Math.min(width - pillWidth / 2 - 4, labelX));
-            labelY = Math.max(pillHeight / 2 + 4, Math.min(height - pillHeight / 2 - 4, labelY));
+
+            labelX = clamp(labelX, pillWidth / 2 + 4, width - pillWidth / 2 - 4);
+            var minLabelY = pillHeight / 2 + 6;
+            var maxLabelY = height - pillHeight / 2 - 44;
+            if (maxLabelY < minLabelY) {
+                maxLabelY = height - pillHeight / 2 - 4;
+            }
+            labelY = clamp(labelY, minLabelY, maxLabelY);
+
+            ctx.save();
+            ctx.globalAlpha = 0.72 + depth * 0.28;
 
             roundRect(ctx, labelX - pillWidth / 2, labelY - pillHeight / 2, pillWidth, pillHeight, 12.5);
-            ctx.fillStyle = 'rgba(7, 17, 31, 0.80)';
+            ctx.fillStyle = 'rgba(5, 13, 29, 0.86)';
             ctx.fill();
-            ctx.strokeStyle = rgba(sat.color, 0.34 + depth * 0.26);
+            ctx.strokeStyle = rgba(sat.color, 0.34 + depth * 0.30);
             ctx.lineWidth = 1;
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.fillStyle = rgba(sat.color, 0.2 + depth * 0.24);
-            ctx.arc(labelX - pillWidth / 2 + padX + 2.5, labelY, 2.3, 0, Math.PI * 2);
+            ctx.fillStyle = rgba(sat.color, 0.86);
+            ctx.arc(labelX - pillWidth / 2 + padX + 2, labelY, 2.4, 0, TAU);
             ctx.fill();
+
             ctx.fillStyle = palette.text;
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(sat.label, labelX - pillWidth / 2 + padX + 10, labelY + 0.5);
-
-            // Node marker.
-            var nodeRadius = Math.max(7, 10.5 * scr.scale);
-            var nodeGlow = ctx.createRadialGradient(scr.x, scr.y, 0, scr.x, scr.y, nodeRadius * 2.8);
-            nodeGlow.addColorStop(0, rgba(sat.color, 0.32));
-            nodeGlow.addColorStop(1, rgba(sat.color, 0));
-            ctx.beginPath();
-            ctx.fillStyle = nodeGlow;
-            ctx.arc(scr.x, scr.y, nodeRadius * 2.8, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.fillStyle = 'rgba(7, 17, 31, 0.88)';
-            ctx.arc(scr.x, scr.y, nodeRadius, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = rgba(sat.color, 0.9);
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.fillStyle = sat.color;
-            ctx.arc(scr.x, scr.y, Math.max(2.1, nodeRadius * 0.34), 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fillText(sat.label, labelX - pillWidth / 2 + padX + 9, labelY + 0.5);
+            ctx.restore();
         }
     }
 
@@ -458,10 +681,13 @@
         }
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
+        ctx.globalAlpha = 1;
         drawBackdrop(time);
         drawRings(time);
-        drawCore(time);
-        drawSatellites(time);
+        var nodes = computeNodes(time);
+        drawLinks(nodes, time);
+        drawCloud(time);
+        drawSatellites(nodes, time);
     }
 
     /* ------------------------------------------------------------------
@@ -518,8 +744,8 @@
         if (rect.width <= 0 || rect.height <= 0) {
             return;
         }
-        targetX = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
-        targetY = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+        targetX = clamp(((event.clientX - rect.left) / rect.width - 0.5) * 2, -1, 1);
+        targetY = clamp(((event.clientY - rect.top) / rect.height - 0.5) * 2, -1, 1);
     }, { passive: true });
 
     wrap.addEventListener('pointerleave', function () {

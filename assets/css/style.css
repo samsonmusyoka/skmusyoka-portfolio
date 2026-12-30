@@ -611,22 +611,35 @@ a.tag:hover {
     width: 44px;
     height: 44px;
     flex: none;
-    border-radius: 14px;
     overflow: hidden;
-    font-family: var(--font-display);
-    font-size: 1.02rem;
-    font-weight: 800;
-    letter-spacing: -0.05em;
-    color: #ffffff;
-    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #7c3aed 100%);
-    box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.75);
+    border-radius: 14px;
+    background: #05051c;
+    box-shadow:
+        0 12px 26px -12px rgba(4, 8, 36, 0.9),
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+    transition: transform 0.25s var(--ease), box-shadow 0.25s ease;
+}
+
+.brand:hover .brand__mark {
+    transform: translateY(-1px) rotate(-2deg);
+    box-shadow:
+        0 16px 30px -12px rgba(14, 165, 233, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+}
+
+.brand__mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .brand__mark::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(140deg, rgba(255, 255, 255, 0.38), transparent 48%);
+    border-radius: inherit;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), transparent 42%);
     pointer-events: none;
 }
 
@@ -811,6 +824,12 @@ a.tag:hover {
 
 .brand--footer .brand__role {
     color: #8ea7c4;
+}
+
+.brand--footer .brand__mark {
+    box-shadow:
+        0 0 0 1px rgba(125, 211, 252, 0.22) inset,
+        0 14px 28px -14px rgba(56, 189, 248, 0.62);
 }
 
 .footer__blurb {
@@ -1147,19 +1166,48 @@ a.tag:hover {
 
 .scene-wrap {
     position: relative;
+    isolation: isolate;
     width: 100%;
     max-width: 560px;
     margin-inline: auto;
     aspect-ratio: 1 / 1;
     overflow: hidden;
-    border: 1px solid rgba(125, 211, 252, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.22);
     border-radius: 32px;
     background:
-        radial-gradient(circle at 50% 45%, rgba(14, 42, 74, 0.92), rgba(5, 14, 26, 0.58) 70%);
+        radial-gradient(circle at 50% 42%, rgba(18, 52, 92, 0.95), rgba(6, 18, 38, 0.78) 58%, rgba(3, 9, 22, 0.98) 100%);
     box-shadow:
-        inset 0 0 90px rgba(56, 189, 248, 0.08),
-        0 44px 90px -42px rgba(0, 0, 0, 0.85);
+        inset 0 0 110px rgba(56, 189, 248, 0.09),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 44px 100px -42px rgba(0, 0, 0, 0.9),
+        0 0 70px -34px rgba(56, 189, 248, 0.45);
     touch-action: pan-y;
+}
+
+.scene-wrap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image:
+        linear-gradient(rgba(125, 211, 252, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 211, 252, 0.055) 1px, transparent 1px);
+    background-size: 42px 42px;
+    -webkit-mask-image: radial-gradient(circle at 50% 47%, #000 8%, transparent 74%);
+    mask-image: radial-gradient(circle at 50% 47%, #000 8%, transparent 74%);
+    pointer-events: none;
+}
+
+.scene-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        inset 0 0 80px rgba(56, 189, 248, 0.07);
+    pointer-events: none;
 }
 
 .hero-scene {
@@ -1180,9 +1228,24 @@ a.tag:hover {
 .scene-fallback {
     position: absolute;
     inset: 0;
+    z-index: 1;
     display: grid;
     place-items: center;
     perspective: 900px;
+}
+
+.scene-fallback::before {
+    content: "";
+    position: absolute;
+    width: 58%;
+    height: 36%;
+    border-radius: 999px;
+    background:
+        radial-gradient(circle at 34% 48%, rgba(125, 211, 252, 0.36), transparent 50%),
+        radial-gradient(circle at 66% 42%, rgba(129, 140, 248, 0.32), transparent 52%),
+        radial-gradient(circle at 50% 30%, rgba(52, 211, 153, 0.2), transparent 50%);
+    filter: blur(30px);
+    pointer-events: none;
 }
 
 .scene-fallback__core {
@@ -1190,14 +1253,20 @@ a.tag:hover {
     place-items: center;
     width: 118px;
     height: 118px;
+    overflow: hidden;
     border-radius: 28px;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 800;
-    color: #ffffff;
-    background: linear-gradient(135deg, #0ea5e9, #2563eb 55%, #7c3aed);
-    box-shadow: 0 0 70px rgba(56, 189, 248, 0.5);
+    background: #05051c;
+    box-shadow:
+        0 0 70px rgba(56, 189, 248, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.14) inset;
     animation: fallback-core 9s linear infinite;
+}
+
+.scene-fallback__core img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 @keyframes fallback-core {
@@ -1225,7 +1294,7 @@ a.tag:hover {
 
 .scene-chip {
     position: absolute;
-    z-index: 2;
+    z-index: 3;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -2272,30 +2341,24 @@ a.tag:hover {
 .profile-visual__core {
     position: relative;
     z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
+    display: grid;
+    place-items: center;
     width: 118px;
     height: 118px;
+    overflow: hidden;
     border-radius: 30px;
-    font-family: var(--font-display);
-    font-size: 2.15rem;
-    font-weight: 800;
-    color: #ffffff;
-    background: linear-gradient(135deg, #0ea5e9, #2563eb 55%, #7c3aed);
-    box-shadow: 0 0 64px rgba(56, 189, 248, 0.48);
+    background: #05051c;
+    box-shadow:
+        0 0 64px rgba(56, 189, 248, 0.48),
+        0 0 0 1px rgba(255, 255, 255, 0.14) inset;
     animation: profile-float 6s ease-in-out infinite;
 }
 
-.profile-visual__core span {
-    font-family: var(--font-sans);
-    font-size: 0.52rem;
-    font-weight: 650;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #dbeafe;
+.profile-visual__core img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 @keyframes profile-float {

@@ -24,6 +24,7 @@ $adminInitial = $adminUser !== null && $adminUser['name'] !== '' ? mb_strtoupper
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= e($adminTitle) ?> · SK Musyoka Admin</title>
+    <link rel="icon" href="<?= e(asset('assets/img/favicon-64.png')) ?>" type="image/png" sizes="64x64">
     <link rel="icon" href="<?= e(asset('assets/img/favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
 </head>
@@ -33,7 +34,9 @@ $adminInitial = $adminUser !== null && $adminUser['name'] !== '' ? mb_strtoupper
 <div class="admin-shell">
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">
         <a class="admin-brand" href="<?= e(admin_url('index.php')) ?>">
-            <span class="admin-brand__mark" aria-hidden="true">SM</span>
+            <span class="admin-brand__mark" aria-hidden="true">
+                <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96" decoding="async">
+            </span>
             <span>
                 <strong>SK Musyoka</strong>
                 <small>Content admin</small>

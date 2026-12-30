@@ -17,7 +17,9 @@ $ctaHref = consultation_url();
     <div class="container footer__top">
         <div class="footer__brand">
             <a class="brand brand--footer" href="<?= e(url()) ?>" aria-label="Samson Musyoka — home">
-                <span class="brand__mark" aria-hidden="true">SM</span>
+                <span class="brand__mark" aria-hidden="true">
+                    <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96" loading="lazy" decoding="async">
+                </span>
                 <span class="brand__text">
                     <span class="brand__name">Samson Musyoka</span>
                     <span class="brand__role">Cloud · Automation · ICT</span>

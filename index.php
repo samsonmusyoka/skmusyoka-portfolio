@@ -88,17 +88,19 @@ require __DIR__ . '/includes/header.php';
             <div class="scene-wrap" data-scene-wrap>
                 <canvas id="hero-scene" class="hero-scene" aria-hidden="true"></canvas>
                 <div class="scene-fallback" aria-hidden="true">
-                    <div class="scene-fallback__core">SK</div>
+                    <div class="scene-fallback__core">
+                        <img src="<?= e(asset('assets/img/logo-96.png')) ?>" alt="" width="96" height="96">
+                    </div>
                     <div class="scene-fallback__ring scene-fallback__ring--one"></div>
                     <div class="scene-fallback__ring scene-fallback__ring--two"></div>
                     <div class="scene-fallback__ring scene-fallback__ring--three"></div>
                 </div>
                 <div class="scene-chip scene-chip--top">
                     <span class="scene-chip__pulse" aria-hidden="true"></span>
-                    <span>Live cloud architecture</span>
+                    <span>Live cloud architecture · 3D</span>
                 </div>
                 <div class="scene-chip scene-chip--bottom" aria-hidden="true">
-                    <span>AWS</span><span>n8n</span><span>Docker</span><span>Linux</span><span>APIs</span>
+                    <span>AWS</span><span>n8n</span><span>Docker</span><span>Linux</span><span>APIs</span><span>MySQL</span>
                 </div>
             </div>
 

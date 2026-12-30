@@ -38,9 +38,11 @@ The site ships with:
 
 The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3d.js`](assets/js/hero-3d.js). It includes:
 
-- A rotating, depth-sorted icosahedron core with glowing edges
-- Tilted orbital rings and orbiting satellite nodes labelled **AWS**, **n8n**, **Docker**, **Linux**, **APIs** and **MySQL**
-- A parallax 3D star field that responds to pointer movement on desktop
+- A glowing volumetric 3D cloud built from eight depth-sorted spherical lobes and a 600+ point particle shell
+- An internal architecture mesh, breathing motion, pulsing core glow and twinkling cloud particles
+- Tilted orbital rings with travelling beacons and orbiting technology nodes labelled **AWS**, **n8n**, **Docker**, **Linux**, **APIs** and **MySQL**
+- Curved data links with inbound and outbound light pulses connecting every technology node to the cloud
+- A parallax 3D star field and layered colour glows that respond to pointer movement on desktop
 - Device-pixel-ratio capping for sharp rendering without wasting battery
 - Automatic pause when the tab is hidden or the canvas scrolls out of view
 - `prefers-reduced-motion` support and a pure CSS 3D fallback when canvas is unavailable
@@ -164,9 +166,13 @@ The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3
 │   │   ├── main.js           # Theme, nav, reveal, tilt, filters, FAQ, reading progress, copy link
 │   │   └── admin.js          # Sidebar, slug preview, counters, read-time estimate, confirms
 │   └── img/
-│       ├── favicon.svg       # Favicon
-│       ├── logo-mark.svg     # Square brand mark
-│       └── og-cover.svg      # 1200×630 social share cover
+│       ├── skm-logo.png      # Master 400×400 gradient S logo
+│       ├── logo-96.png       # Header, footer, admin and fallback brand mark
+│       ├── favicon-64.png    # PNG favicon
+│       ├── favicon.svg       # Self-contained SVG favicon (embeds the exact logo)
+│       ├── apple-touch-icon.png # 180×180 touch icon
+│       ├── logo-mark.svg     # Vector S brand mark fallback
+│       └── og-cover.svg      # 1200×630 social share cover with the new logo
 └── .github/
     └── workflows/
         └── ci.yml            # PHP lint + JS syntax + SVG XML validation
@@ -189,7 +195,7 @@ The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3
 ### 1. Get the files
 
 ```bash
-git clone https://github.com/<your-username>/skmusyoka-portfolio.git
+git clone https://github.com/samsonmusyoka/skmusyoka-portfolio.git
 cd skmusyoka-portfolio
 ```
 
