@@ -288,7 +288,7 @@
       "companyPlaceholder": "Company or project name",
       "messagePlaceholder": "Example: We process about 200 supplier invoices a month by hand and want approvals and reminders automated in n8n.",
       "submitLabel": "Send request",
-      "formNote": "This form opens your email app with everything filled in — nothing is sent or stored by this site.",
+      "formNote": "Your details are stored securely and used only to respond to this inquiry — never sold or shared.",
       "panelTitle": "Book directly or reach out",
       "panelIntro": "Prefer a conversation to a form? Grab a slot for a free consultation or send a note — whichever is easier for you.",
       "consultationLabel": "Free consultation",

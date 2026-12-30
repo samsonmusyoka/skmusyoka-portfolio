@@ -4,10 +4,13 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /app/admin/
+Disallow: /api/
 Disallow: /config/
 Disallow: /includes/
 Disallow: /data/
 Disallow: /scripts/
+Disallow: /frontend/
 Disallow: /*?q=
 
 # Allow social preview crawlers to fetch the Open Graph image

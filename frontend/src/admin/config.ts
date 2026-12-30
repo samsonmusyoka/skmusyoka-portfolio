@@ -1,13 +1,11 @@
-export const REPO_OWNER = 'samsonmusyoka'
-export const REPO_NAME = 'skmusyoka-portfolio'
-export const REPO_BRANCH = 'main'
-export const CONTENT_PATH = 'frontend/src/data/content.json'
-export const WORKFLOW_FILE = 'pages.yml'
-
-export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`
-export const CONTENT_URL = `${REPO_URL}/blob/${REPO_BRANCH}/${CONTENT_PATH}`
-export const ACTIONS_URL = `${REPO_URL}/actions/workflows/${WORKFLOW_FILE}`
-export const NEW_TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new'
-
+/** Public React site URL (the admin lives at `${SITE_URL}admin/`). */
 export const SITE_URL = import.meta.env.BASE_URL
-export const TOKEN_KEY = 'skm-admin-token'
+
+/** Server-rendered PHP admin (same accounts, case studies, insights, inquiries). */
+export const PHP_ADMIN_URL = '/admin/'
+
+/** One-time first-administrator setup screen of the PHP admin. */
+export const SETUP_URL = '/admin/setup.php'
+
+/** File bundled with the app as the default/fallback content document. */
+export const DEFAULT_CONTENT_PATH = 'frontend/src/data/content.json'

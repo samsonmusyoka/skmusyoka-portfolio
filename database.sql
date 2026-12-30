@@ -6,9 +6,13 @@
 --    1. Create a database and user in cPanel / your hosting panel or CLI.
 --    2. Import this file:
 --         mysql -u skmusyoka -p skmusyoka < database.sql
---    3. Seed the sample projects and articles:
+--    3. Seed the sample projects and articles (PHP site):
 --         php scripts/seed.php
---    4. Open /admin/setup.php to create the first administrator.
+--       Seed the React portfolio content (or leave it — the API seeds it on
+--       first request from frontend/src/data/content.json):
+--         php scripts/seed-content.php
+--    4. Open /admin/setup.php to create the first administrator. The same
+--       account signs in to the React admin at /app/admin/.
 --
 --  Notes:
 --    - All tables use InnoDB and utf8mb4.
@@ -156,6 +160,34 @@ CREATE TABLE IF NOT EXISTS admin_users (
     updated_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_admin_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- React portfolio content (single JSON document, edited at /app/admin/)
+-- One row (id = 1). `version` is incremented on every save and used for
+-- optimistic locking so two open admin tabs cannot overwrite each other.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS site_content (
+    id          TINYINT UNSIGNED NOT NULL,
+    version     INT UNSIGNED NOT NULL DEFAULT 1,
+    content     LONGTEXT NOT NULL COMMENT 'JSON document matching SiteContent in frontend/src/data/content.ts',
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_by  VARCHAR(190) NOT NULL DEFAULT '',
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- Every saved version of the React site content, newest first in the admin
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS site_content_revisions (
+    id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    version     INT UNSIGNED NOT NULL,
+    content     LONGTEXT NOT NULL,
+    note        VARCHAR(255) NOT NULL DEFAULT '',
+    saved_by    VARCHAR(190) NOT NULL DEFAULT '',
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_revisions_version (version)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================

@@ -4,37 +4,46 @@ import type { SiteContent } from '../data/content'
 import { validateContent } from '../data/validate'
 import type { AreaId } from '../data/validate'
 import { asset } from '../lib/asset'
+import {
+  ApiError,
+  describeError,
+  fetchAdminContent,
+  fetchInquiries,
+  fetchRevision,
+  fetchSession,
+  loginAdmin,
+  logoutAdmin,
+  saveAdminContent,
+} from './api'
+import type { AdminUser, Inquiry, Revision } from './api'
+import { DEFAULT_CONTENT_PATH, SITE_URL } from './config'
+import { Login } from './Login'
 import { AboutProcessTab } from './tabs/AboutProcessTab'
 import { BrandTab } from './tabs/BrandTab'
 import { CaseStudiesTab } from './tabs/CaseStudiesTab'
 import { ContactTab } from './tabs/ContactTab'
+import { InquiriesTab } from './tabs/InquiriesTab'
+import type { TabNotice } from './tabs/InquiriesTab'
 import { InsightsTab } from './tabs/InsightsTab'
 import { NavFooterTab } from './tabs/NavFooterTab'
 import { ServicesTab } from './tabs/ServicesTab'
 import { StackTab } from './tabs/StackTab'
 import type { TabProps } from './tabs/types'
-import {
-  ACTIONS_URL,
-  CONTENT_PATH,
-  REPO_BRANCH,
-  REPO_NAME,
-  REPO_OWNER,
-  SITE_URL,
-  TOKEN_KEY,
-} from './config'
-import {
-  commitContentFile,
-  describeError,
-  fetchContentFile,
-  fetchDeployRun,
-  fetchRepo,
-  GitHubError,
-} from './github'
-import { Login } from './Login'
 
-type TabId = 'brand' | 'navigation' | 'services' | 'process' | 'cases' | 'stack' | 'insights' | 'contact'
+type TabId =
+  | 'brand'
+  | 'navigation'
+  | 'services'
+  | 'process'
+  | 'cases'
+  | 'stack'
+  | 'insights'
+  | 'contact'
+  | 'inquiries'
 
-const TABS: Array<{ id: TabId; label: string; areas: AreaId[]; render: (props: TabProps) => React.ReactNode }> = [
+type ContentTab = { id: TabId; label: string; areas: AreaId[]; render?: (props: TabProps) => React.ReactNode }
+
+const TABS: ContentTab[] = [
   { id: 'brand', label: 'Brand & Hero', areas: ['seo', 'brand', 'hero'], render: (props) => <BrandTab {...props} /> },
   { id: 'navigation', label: 'Nav & Footer', areas: ['navigation', 'footer'], render: (props) => <NavFooterTab {...props} /> },
   { id: 'services', label: 'Services', areas: ['services'], render: (props) => <ServicesTab {...props} /> },
@@ -43,102 +52,132 @@ const TABS: Array<{ id: TabId; label: string; areas: AreaId[]; render: (props: T
   { id: 'stack', label: 'Tech stack', areas: ['stack'], render: (props) => <StackTab {...props} /> },
   { id: 'insights', label: 'Insights', areas: ['insights'], render: (props) => <InsightsTab {...props} /> },
   { id: 'contact', label: 'Contact', areas: ['contact'], render: (props) => <ContactTab {...props} /> },
+  { id: 'inquiries', label: 'Inquiries', areas: [] },
 ]
 
-type Phase = 'signedOut' | 'connecting' | 'ready'
+type Phase = 'loading' | 'signedOut' | 'ready'
 
 type NoticeState = {
   kind: 'success' | 'error' | 'info'
   title: string
   detail?: string
-  link?: { href: string; label: string }
 }
 
-type DeployState =
-  | { phase: 'idle' }
-  | { phase: 'watching'; commitSha: string; commitUrl: string }
-  | { phase: 'success'; commitSha: string; commitUrl: string; runUrl: string }
-  | { phase: 'failure'; commitSha: string; commitUrl: string; runUrl: string }
-  | { phase: 'unavailable'; commitSha: string; commitUrl: string }
-
-type Snapshot = { sha: string; data: SiteContent }
+type Snapshot = { version: number; updatedAt: string; updatedBy: string; data: SiteContent }
 
 const serialize = (data: unknown) => `${JSON.stringify(data, null, 2)}\n`
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function readStoredToken(): { token: string; remembered: boolean } | null {
-  try {
-    const persistent = localStorage.getItem(TOKEN_KEY)
-    if (persistent) return { token: persistent, remembered: true }
-    const session = sessionStorage.getItem(TOKEN_KEY)
-    if (session) return { token: session, remembered: false }
-  } catch {
-    // storage can be unavailable (private mode); the user can still type a token each visit
-  }
-  return null
-}
-
 export function AdminApp() {
-  const [stored] = useState(readStoredToken)
-  const [phase, setPhase] = useState<Phase>(stored ? 'connecting' : 'signedOut')
-  const [token, setToken] = useState<string | null>(stored?.token ?? null)
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [user, setUser] = useState<AdminUser | null>(null)
+  const [csrf, setCsrf] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [draft, setDraft] = useState<SiteContent | null>(null)
+  const [revisions, setRevisions] = useState<Revision[]>([])
+  const [inquiries, setInquiries] = useState<Inquiry[] | null>(null)
+  const [inquiriesError, setInquiriesError] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('brand')
   const [notice, setNotice] = useState<NoticeState | null>(null)
-  const [deploy, setDeploy] = useState<DeployState>({ phase: 'idle' })
   const [publishOpen, setPublishOpen] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [reloading, setReloading] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [loadingRevision, setLoadingRevision] = useState<number | null>(null)
 
-  const connect = useCallback(async (nextToken: string, remember: boolean) => {
-    setPhase('connecting')
-    setAuthError(null)
-    try {
-      await fetchRepo(nextToken)
-      const file = await fetchContentFile(nextToken)
-      let parsed: unknown
-      try {
-        parsed = JSON.parse(file.text)
-      } catch (error) {
-        throw new GitHubError(
-          `content.json on GitHub is not valid JSON (${describeError(error)}). Fix the file on GitHub first.`,
-          0,
-        )
-      }
-      if (!isPlainObject(parsed)) {
-        throw new GitHubError('content.json on GitHub does not contain a JSON object.', 0)
-      }
-      try {
-        if (remember) {
-          localStorage.setItem(TOKEN_KEY, nextToken)
-          sessionStorage.removeItem(TOKEN_KEY)
-        } else {
-          sessionStorage.setItem(TOKEN_KEY, nextToken)
-          localStorage.removeItem(TOKEN_KEY)
-        }
-      } catch {
-        // ignore storage failures — the session still works until the tab closes
-      }
-      setToken(nextToken)
-      setSnapshot({ sha: file.sha, data: parsed as unknown as SiteContent })
-      setDraft(parsed as unknown as SiteContent)
-      setDeploy({ phase: 'idle' })
-      setNotice(null)
-      setPhase('ready')
-    } catch (error) {
-      setPhase('signedOut')
-      setAuthError(describeError(error))
-    }
+  const sessionLost = useCallback((message: string) => {
+    setUser(null)
+    setSnapshot(null)
+    setDraft(null)
+    setRevisions([])
+    setInquiries(null)
+    setInquiriesError(null)
+    setPublishOpen(false)
+    setHistoryOpen(false)
+    setNotice(null)
+    setAuthError(message)
+    setPhase('signedOut')
+    void fetchSession()
+      .then((session) => setCsrf(session.csrfToken))
+      .catch(() => undefined)
   }, [])
 
+  const loadWorkspace = useCallback(async () => {
+    const result = await fetchAdminContent()
+    setSnapshot({
+      version: result.version,
+      updatedAt: result.updatedAt,
+      updatedBy: result.updatedBy,
+      data: result.content,
+    })
+    setDraft(result.content)
+    setRevisions(result.revisions ?? [])
+    setPhase('ready')
+  }, [])
+
+  const loadInquiries = useCallback(async () => {
+    try {
+      const result = await fetchInquiries()
+      setInquiries(result.inquiries)
+      setInquiriesError(null)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again.')
+        return
+      }
+      setInquiriesError(describeError(error))
+      setInquiries((previous) => previous ?? [])
+    }
+  }, [sessionLost])
+
+  // Restore an existing session (same cookie as the PHP admin) on load.
   useEffect(() => {
-    if (stored) void connect(stored.token, stored.remembered)
-  }, [stored, connect])
+    let cancelled = false
+    const boot = async () => {
+      try {
+        const session = await fetchSession()
+        if (cancelled) return
+        setCsrf(session.csrfToken)
+        if (!session.authenticated || !session.user) {
+          setPhase('signedOut')
+          return
+        }
+        setUser(session.user)
+        await loadWorkspace()
+        if (!cancelled) void loadInquiries()
+      } catch (error) {
+        if (cancelled) return
+        setAuthError(describeError(error))
+        setPhase('signedOut')
+      }
+    }
+    void boot()
+    return () => {
+      cancelled = true
+    }
+  }, [loadWorkspace, loadInquiries])
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!csrf) {
+        setAuthError('The admin API could not be reached. Reload the page and check that PHP and the database are running.')
+        return
+      }
+      setPhase('loading')
+      setAuthError(null)
+      try {
+        const result = await loginAdmin(email, password, csrf)
+        setUser(result.user)
+        setCsrf(result.csrfToken)
+        await loadWorkspace()
+        void loadInquiries()
+      } catch (error) {
+        setPhase('signedOut')
+        setAuthError(describeError(error))
+      }
+    },
+    [csrf, loadWorkspace, loadInquiries],
+  )
 
   const baselineJson = useMemo(() => (snapshot ? serialize(snapshot.data) : ''), [snapshot])
   const draftJson = useMemo(() => (draft ? serialize(draft) : ''), [draft])
@@ -156,139 +195,142 @@ export function AdminApp() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
-  const watching = deploy.phase === 'watching' ? deploy : null
-  const watchingSha = watching?.commitSha ?? null
-  const watchingUrl = watching?.commitUrl ?? ''
-
-  useEffect(() => {
-    if (!watchingSha || !token) return
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let attempts = 0
-
-    const finish = (next: DeployState) => {
-      if (!cancelled) setDeploy(next)
-    }
-
-    const tick = async () => {
-      attempts += 1
-      const run = await fetchDeployRun(token, watchingSha)
-      if (cancelled) return
-      if (run && run.status === 'completed') {
-        if (run.conclusion === 'success') {
-          finish({ phase: 'success', commitSha: watchingSha, commitUrl: watchingUrl, runUrl: run.htmlUrl })
-        } else {
-          finish({ phase: 'failure', commitSha: watchingSha, commitUrl: watchingUrl, runUrl: run.htmlUrl })
-        }
-        return
-      }
-      if ((!run && attempts >= 10) || attempts >= 45) {
-        finish({ phase: 'unavailable', commitSha: watchingSha, commitUrl: watchingUrl })
-        return
-      }
-      timer = setTimeout(() => void tick(), 4000)
-    }
-
-    timer = setTimeout(() => void tick(), 3000)
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-    }
-  }, [watchingSha, watchingUrl, token])
-
   const update = useCallback((mutator: (current: SiteContent) => SiteContent) => {
     setDraft((previous) => (previous ? mutator(previous) : previous))
   }, [])
 
-  const signOut = () => {
+  const notify = useCallback((next: TabNotice) => {
+    setNotice(next)
+  }, [])
+
+  const signOut = async () => {
     try {
-      sessionStorage.removeItem(TOKEN_KEY)
-      localStorage.removeItem(TOKEN_KEY)
+      const result = await logoutAdmin(csrf)
+      if (result && typeof result.csrfToken === 'string') setCsrf(result.csrfToken)
     } catch {
-      // ignore
+      // Even if the API call fails, clear local state so the admin locks itself.
     }
-    setToken(null)
+    setUser(null)
     setSnapshot(null)
     setDraft(null)
-    setDeploy({ phase: 'idle' })
+    setRevisions([])
+    setInquiries(null)
+    setInquiriesError(null)
     setNotice(null)
     setAuthError(null)
     setPublishOpen(false)
+    setHistoryOpen(false)
     setPhase('signedOut')
+    void fetchSession()
+      .then((session) => setCsrf(session.csrfToken))
+      .catch(() => undefined)
   }
 
   const discard = () => {
     if (!snapshot) return
     setDraft(snapshot.data)
-    setNotice({ kind: 'info', title: 'Changes discarded', detail: 'The editor shows the last version loaded from GitHub.' })
+    setNotice({ kind: 'info', title: 'Changes discarded', detail: `The editor shows version ${snapshot.version} from the database.` })
   }
 
   const reload = async () => {
-    if (!token) return
     setReloading(true)
     try {
-      const file = await fetchContentFile(token)
-      const parsed: unknown = JSON.parse(file.text)
-      if (!isPlainObject(parsed)) throw new Error('content.json on GitHub does not contain a JSON object.')
-      setSnapshot({ sha: file.sha, data: parsed as unknown as SiteContent })
-      setDraft(parsed as unknown as SiteContent)
-      setDeploy({ phase: 'idle' })
-      setNotice({ kind: 'info', title: 'Reloaded from GitHub', detail: `The editor now matches the latest ${CONTENT_PATH} on ${REPO_BRANCH}.` })
+      const result = await fetchAdminContent()
+      setSnapshot({
+        version: result.version,
+        updatedAt: result.updatedAt,
+        updatedBy: result.updatedBy,
+        data: result.content,
+      })
+      setDraft(result.content)
+      setRevisions(result.revisions ?? [])
+      setNotice({
+        kind: 'info',
+        title: 'Reloaded from the server',
+        detail: `The editor now matches version ${result.version} stored in MySQL.`,
+      })
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again.')
+        return
+      }
       setNotice({ kind: 'error', title: 'Reload failed', detail: describeError(error) })
     } finally {
       setReloading(false)
     }
   }
 
-  const publish = async (message: string) => {
-    if (!token || !snapshot || !draft || issues.length > 0) return
+  const publish = async (note: string) => {
+    if (!snapshot || !draft || issues.length > 0) return
     setPublishing(true)
     try {
-      const result = await commitContentFile(
-        token,
-        serialize(draft),
-        snapshot.sha,
-        message.trim() || 'Update site content from admin',
-      )
-      setSnapshot({ sha: result.fileSha, data: draft })
+      const result = await saveAdminContent(draft, snapshot.version, note.trim(), csrf)
+      setSnapshot({
+        version: result.version,
+        updatedAt: result.updatedAt,
+        updatedBy: result.updatedBy,
+        data: draft,
+      })
+      setRevisions(result.revisions ?? [])
       setPublishOpen(false)
       setNotice({
         kind: 'success',
-        title: 'Published to GitHub',
-        detail: `Commit ${result.commitSha.slice(0, 7)} on ${REPO_BRANCH}. GitHub Pages is rebuilding the site — usually under a minute.`,
-        link: { href: result.commitUrl, label: 'View commit' },
+        title: `Saved to MySQL — version ${result.version} is live`,
+        detail: 'The public site at /app/ reads this version on its next page load.',
       })
-      setDeploy({ phase: 'watching', commitSha: result.commitSha, commitUrl: result.commitUrl })
     } catch (error) {
-      const status = error instanceof GitHubError ? error.status : 0
-      let detail = describeError(error)
-      if (status === 409) {
-        detail = `content.json changed on GitHub since you loaded it. Choose “Reload from GitHub”, then re-apply your edits.`
-      } else if (status === 401) {
-        detail = 'GitHub rejected the token. It may have expired — sign out and connect with a new fine-grained token.'
-      } else if (status === 403) {
-        detail = 'The token is not allowed to write to this repository. Check that it has Contents: Read and write for this repo.'
-      } else if (status === 404) {
-        detail = `GitHub could not find the repository or ${CONTENT_PATH} with this token. Check that it has access to ${REPO_OWNER}/${REPO_NAME}.`
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again, then re-apply your changes.')
+        return
       }
-      setNotice({ kind: 'error', title: 'Publish failed', detail })
+      let detail = describeError(error)
+      if (error instanceof ApiError && error.status === 409) {
+        detail = 'The content was changed somewhere else since you loaded it. Choose “Reload from server”, then re-apply your edits.'
+      } else if (error instanceof ApiError && error.status === 403) {
+        detail = 'Your session expired for security reasons. Reload the page, sign in again and re-apply your changes.'
+      } else if (error instanceof ApiError && error.status === 422 && error.issues && error.issues.length > 0) {
+        detail = error.issues.join(' ')
+      }
+      setNotice({ kind: 'error', title: 'Save failed', detail })
     } finally {
       setPublishing(false)
     }
   }
 
-  if (phase !== 'ready' || !draft) {
+  const loadRevision = async (version: number) => {
+    setLoadingRevision(version)
+    try {
+      const result = await fetchRevision(version)
+      setDraft(result.revision.content)
+      setHistoryOpen(false)
+      setNotice({
+        kind: 'info',
+        title: `Version ${result.revision.version} loaded into the editor`,
+        detail: 'It is not live yet — choose “Publish changes” to restore it.',
+      })
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again.')
+        return
+      }
+      setNotice({ kind: 'error', title: 'Could not load that version', detail: describeError(error) })
+    } finally {
+      setLoadingRevision(null)
+    }
+  }
+
+  if (phase !== 'ready' || !draft || !snapshot) {
     return (
       <Login
-        onConnect={(nextToken, remember) => void connect(nextToken, remember)}
+        onLogin={(email, password) => void signIn(email, password)}
         error={authError}
-        busy={phase === 'connecting'}
+        busy={phase === 'loading'}
       />
     )
   }
 
   const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0]
+  const newInquiries = inquiries ? inquiries.filter((item) => item.status === 'new').length : 0
 
   return (
     <div className="admin-root">
@@ -299,7 +341,7 @@ export function AdminApp() {
             <span>
               <strong>Content admin</strong>
               <span className="admin-brand__sub">
-                Samson Musyoka · {REPO_NAME}
+                Samson Musyoka · MySQL · v{snapshot.version}
               </span>
             </span>
           </a>
@@ -315,7 +357,10 @@ export function AdminApp() {
               View site ↗
             </a>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => void reload()} disabled={reloading || publishing}>
-              {reloading ? 'Reloading…' : 'Reload from GitHub'}
+              {reloading ? 'Reloading…' : 'Reload from server'}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setHistoryOpen(true)} disabled={revisions.length === 0}>
+              History
             </button>
             {dirty ? (
               <button type="button" className="btn btn-ghost btn-sm" onClick={discard} disabled={publishing}>
@@ -330,51 +375,69 @@ export function AdminApp() {
             >
               {dirty ? 'Publish changes' : 'Published'}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={signOut}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void signOut()} title={user ? `Signed in as ${user.email}` : undefined}>
               Sign out
             </button>
           </div>
         </div>
 
-        <StatusStack notice={notice} deploy={deploy} onDismiss={() => setNotice(null)} />
+        <StatusStack notice={notice} onDismiss={() => setNotice(null)} />
       </header>
 
       <div className="admin-shell">
         <nav className="admin-tabs" aria-label="Content sections">
           {TABS.map((item) => {
             const count = issues.filter((issue) => item.areas.includes(issue.area)).length
+            const badge = item.id === 'inquiries' ? newInquiries : count
             return (
               <button
                 key={item.id}
                 type="button"
                 className={`admin-tab${item.id === tab ? ' is-active' : ''}`}
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  setTab(item.id)
+                  if (item.id === 'inquiries') void loadInquiries()
+                }}
                 aria-current={item.id === tab ? 'true' : undefined}
               >
                 <span>{item.label}</span>
-                {count > 0 ? <span className="admin-tab__badge">{count}</span> : null}
+                {badge > 0 ? (
+                  <span className={`admin-tab__badge${item.id === 'inquiries' ? ' admin-tab__badge--new' : ''}`}>{badge}</span>
+                ) : null}
               </button>
             )
           })}
         </nav>
 
         <main className="admin-main">
-          {generalIssues.length > 0 ? (
-            <div className="alert alert--error" role="alert">
-              <ul className="issue-list">
-                {generalIssues.map((issue, index) => (
-                  <li key={index}>{issue.message}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          {activeTab.id === 'inquiries' ? (
+            <InquiriesTab
+              csrf={csrf}
+              inquiries={inquiries}
+              error={inquiriesError}
+              onRefresh={loadInquiries}
+              notify={notify}
+            />
+          ) : (
+            <>
+              {generalIssues.length > 0 ? (
+                <div className="alert alert--error" role="alert">
+                  <ul className="issue-list">
+                    {generalIssues.map((issue, index) => (
+                      <li key={index}>{issue.message}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
 
-          {activeTab.render({ data: draft, update })}
+              {activeTab.render?.({ data: draft, update })}
 
-          <details className="admin-json">
-            <summary>View content.json</summary>
-            <pre>{draftJson}</pre>
-          </details>
+              <details className="admin-json">
+                <summary>View content JSON</summary>
+                <pre>{draftJson}</pre>
+              </details>
+            </>
+          )}
         </main>
       </div>
 
@@ -403,114 +466,86 @@ export function AdminApp() {
             className="publish-form"
             onSubmit={(event) => {
               event.preventDefault()
-              const message = new FormData(event.currentTarget).get('message')
-              void publish(String(message ?? ''))
+              const note = new FormData(event.currentTarget).get('note')
+              void publish(String(note ?? ''))
             }}
           >
             <p className="modal-summary">
-              This commits <code>{CONTENT_PATH}</code> to <code>{REPO_BRANCH}</code> on{' '}
-              <code>
-                {REPO_OWNER}/{REPO_NAME}
-              </code>
-              . The GitHub Pages workflow rebuilds the site automatically — changes are live in about a minute.
+              This saves the content document to <code>site_content</code> in MySQL as{' '}
+              <strong>version {snapshot.version + 1}</strong>. The React site reads it on the next page load, so the
+              change is live immediately — no rebuild or redeploy.
             </p>
             <div className="field">
-              <label htmlFor="publish-message">Commit message</label>
-              <input id="publish-message" name="message" type="text" defaultValue="Update site content" />
+              <label htmlFor="publish-note">Change note (kept in the version history)</label>
+              <input id="publish-note" name="note" type="text" defaultValue="Update site content" />
             </div>
             <div className="publish-actions">
               <button type="button" className="btn btn-ghost" onClick={() => setPublishOpen(false)} disabled={publishing}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={publishing}>
-                {publishing ? 'Publishing…' : 'Commit & publish'}
+                {publishing ? 'Saving…' : 'Save & publish'}
               </button>
             </div>
           </form>
         )}
       </Dialog>
+
+      <Dialog open={historyOpen} onClose={() => setHistoryOpen(false)} labelledBy="history-title">
+        <p className="modal-meta">
+          <span className="category-tag">History</span>
+        </p>
+        <h2 id="history-title">Saved versions</h2>
+        <p className="modal-summary">
+          Every publish is kept in <code>site_content_revisions</code>. Load an older version into the editor, then
+          publish to restore it.
+        </p>
+        {revisions.length === 0 ? (
+          <p className="inquiry-empty">No saved versions yet.</p>
+        ) : (
+          <ul className="history-list">
+            {revisions.map((revision) => (
+              <li key={revision.version} className="history-row">
+                <div>
+                  <strong>Version {revision.version}</strong>
+                  <span className="history-row__meta">
+                    {revision.note} · {revision.savedBy || 'unknown'} · {revision.createdAt}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={loadingRevision !== null}
+                  onClick={() => void loadRevision(revision.version)}
+                >
+                  {loadingRevision === revision.version ? 'Loading…' : 'Load into editor'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="modal-summary">
+          <code>{DEFAULT_CONTENT_PATH}</code> is the bundled default used for the first seed and as an offline fallback.
+        </p>
+      </Dialog>
     </div>
   )
 }
 
-function StatusStack({
-  notice,
-  deploy,
-  onDismiss,
-}: {
-  notice: NoticeState | null
-  deploy: DeployState
-  onDismiss: () => void
-}) {
-  const hasContent = notice !== null || deploy.phase !== 'idle'
-  if (!hasContent) return null
+function StatusStack({ notice, onDismiss }: { notice: NoticeState | null; onDismiss: () => void }) {
+  if (!notice) return null
 
   return (
     <div className="status-stack" aria-live="polite">
-      {deploy.phase === 'watching' ? (
-        <div className="alert alert--info">
-          <div>
-            <span className="spinner" aria-hidden="true" /> Committed — waiting for GitHub Pages to finish building…{' '}
-            <a href={deploy.commitUrl} target="_blank" rel="noreferrer noopener">
-              View commit ↗
-            </a>
-          </div>
+      <div className={`alert alert--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>
+        <div>
+          <strong>{notice.title}</strong>
+          {notice.detail ? <span> — {notice.detail}</span> : null}
         </div>
-      ) : null}
-      {deploy.phase === 'success' ? (
-        <div className="alert alert--success">
-          <div>
-            Live — the site has been redeployed.{' '}
-            <a href={SITE_URL} target="_blank" rel="noreferrer noopener">
-              Open site ↗
-            </a>{' '}
-            ·{' '}
-            <a href={deploy.runUrl} target="_blank" rel="noreferrer noopener">
-              Workflow run ↗
-            </a>
-          </div>
-        </div>
-      ) : null}
-      {deploy.phase === 'failure' ? (
-        <div className="alert alert--error">
-          <div>
-            The Pages build failed, so the previous version is still live.{' '}
-            <a href={deploy.runUrl} target="_blank" rel="noreferrer noopener">
-              Open the workflow log ↗
-            </a>
-          </div>
-        </div>
-      ) : null}
-      {deploy.phase === 'unavailable' ? (
-        <div className="alert alert--info">
-          <div>
-            Committed to GitHub — Pages rebuilds automatically in about a minute.{' '}
-            <a href={ACTIONS_URL} target="_blank" rel="noreferrer noopener">
-              Check deploy status ↗
-            </a>
-          </div>
-        </div>
-      ) : null}
-
-      {notice ? (
-        <div className={`alert alert--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>
-          <div>
-            <strong>{notice.title}</strong>
-            {notice.detail ? <span> — {notice.detail}</span> : null}
-            {notice.link ? (
-              <>
-                {' '}
-                <a href={notice.link.href} target="_blank" rel="noreferrer noopener">
-                  {notice.link.label} ↗
-                </a>
-              </>
-            ) : null}
-          </div>
-          <button type="button" className="alert__close" onClick={onDismiss} aria-label="Dismiss message">
-            ×
-          </button>
-        </div>
-      ) : null}
+        <button type="button" className="alert__close" onClick={onDismiss} aria-label="Dismiss message">
+          ×
+        </button>
+      </div>
     </div>
   )
 }

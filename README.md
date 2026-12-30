@@ -6,16 +6,18 @@
 
 ---
 
-## React frontend (GitHub Pages)
+## Full-stack React app (PHP 8 + MySQL at `/app/`)
 
-In addition to the PHP site, this repository contains a standalone **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + Framer Motion** portfolio app in [`frontend/`](frontend/README.md).
+The **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + Framer Motion** portfolio in [`frontend/`](frontend/README.md) is served by the same PHP 8 + MySQL application as the rest of the site — there is no static hosting or GitHub token involved:
 
-- **Live URL:** <https://samsonmusyoka.github.io/skmusyoka-portfolio/>
-- **Content admin (add / edit / delete / reorder every section):** <https://samsonmusyoka.github.io/skmusyoka-portfolio/admin/> — signs in with a GitHub fine-grained token (Contents: read & write on this repo; optional Actions: read-only for deploy status) and publishes by committing [`frontend/src/data/content.json`](frontend/src/data/content.json) to `main`, which triggers the Pages rebuild. Full setup steps are in [`frontend/README.md`](frontend/README.md#content-admin).
-- **Deployed by:** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main` that touches `frontend/` (Pages source must be set to **GitHub Actions**)
-- **Local preview:** `cd frontend && npm install && npm run build && npm run preview` → <http://127.0.0.1:4173/skmusyoka-portfolio/> (admin: <http://127.0.0.1:4173/skmusyoka-portfolio/admin/>)
+- **Public site:** `/app/` (built by Vite into [`app/`](app), served by `router.php` / `.htaccess`)
+- **Content admin (add / edit / delete / reorder every section, read inquiries, restore revisions):** `/app/admin/` — signs in with the **same admin account as `/admin/`** (email + password from `admin_users`, PHP session cookie + CSRF token) and publishes straight to MySQL
+- **JSON API (same origin):** `/api/content.php` (published content, ETag/304), `/api/contact.php` (booking form → `contact_inquiries`), `/api/admin/*.php` (session, login, logout, content save with optimistic locking, inquiries)
+- **Content storage:** MySQL tables `site_content` (one JSON document + `version`) and `site_content_revisions` (history). [`frontend/src/data/content.json`](frontend/src/data/content.json) is the bundled default and offline fallback; the live site loads content from MySQL at boot.
+- **Deployment:** the same PHP 8.1+ + MySQL host as the rest of the site. GitHub Pages cannot host this because it cannot run PHP or MySQL.
+- **Local run:** `php -S 127.0.0.1:8000 router.php` from the repository root → <http://127.0.0.1:8000/app/> and <http://127.0.0.1:8000/app/admin/>. Rebuild the bundle with `cd frontend && npm install && npm run build` (writes `../app`).
 
-All React site copy lives in one typed JSON file, [`frontend/src/data/content.json`](frontend/src/data/content.json), so it can be edited from the admin or by hand; a change that breaks its structure fails the build. The PHP application in the repository root is unchanged and still deployable to any PHP 8.1+ host. See [`frontend/README.md`](frontend/README.md) for the React app's structure, design system, scene details and admin.
+See [`frontend/README.md`](frontend/README.md) for the React app's structure, design system, scene details and admin, and the [Deployment](#deployment) section below for the full-stack setup steps.
 
 ---
 
@@ -147,14 +149,28 @@ The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3
 │   ├── bootstrap.php         # Loads config, helpers, content providers and schema builders
 │   ├── functions.php         # Escaping, URLs, CSRF, Markdown, icons, cover art, mail helper
 │   ├── content.php           # Content queries (DB first, curated fallback when offline) and normalizers
+│   ├── site-content.php      # React site content: defaults, validation, load/save, revisions
 │   ├── schema.php            # JSON-LD builders (@graph, Person, WebSite, Service, FAQ, Article…)
 │   ├── header.php            # Shared <head>, metadata, JSON-LD and site navigation
 │   ├── footer.php            # Shared footer and deferred scripts
 │   └── contact-form.php      # Reusable accessible contact form partial
+├── api/                      # JSON API used by the React site and its admin (same session as /admin/)
+│   ├── _bootstrap.php        # JSON envelope, methods, body, CSRF and admin guards
+│   ├── content.php           # GET published site content (ETag / 304)
+│   ├── contact.php           # POST booking inquiry → contact_inquiries
+│   └── admin/
+│       ├── session.php       # GET current admin + CSRF token
+│       ├── login.php         # POST sign in (admin_authenticate, lockout)
+│       ├── logout.php        # POST sign out
+│       ├── content.php       # GET content + revisions, PUT save with version check
+│       └── inquiries.php     # GET / PATCH status / DELETE inquiries
+├── app/                      # Built React bundle (Vite output, committed; served at /app/ and /app/admin/)
+├── frontend/                 # React + TypeScript source for app/ (see frontend/README.md)
 ├── data/
 │   └── fallback.php          # Curated services, case studies, articles and testimonials for DB-less preview and seeding
 ├── scripts/
 │   ├── seed.php              # Idempotent CLI seeder for services, projects and posts
+│   ├── seed-content.php      # Seed / --reset / --status for the React site content row
 │   └── create-admin.php      # CLI create/reset administrator account
 ├── admin/
 │   ├── bootstrap.php         # Admin auth, idle timeout, POST/CSRF guards, form helpers
@@ -323,7 +339,7 @@ Open <http://localhost:8000/admin/login.php> and sign in.
 
 ## Database
 
-`database.sql` creates six tables:
+`database.sql` creates eight tables:
 
 | Table | Purpose |
 |---|---|
@@ -333,8 +349,10 @@ Open <http://localhost:8000/admin/login.php> and sign in.
 | `testimonials` | Client quotes shown on the home page |
 | `contact_inquiries` | Contact form submissions with status, source and `mail_sent` flag |
 | `admin_users` | Administrator accounts, lockout counters and last login |
+| `site_content` | Published React site content (one JSON row with `version`, `updated_at`, `updated_by`) |
+| `site_content_revisions` | History of every content save (version, JSON, note, `saved_by`, `created_at`) |
 
-It seeds four services and three sample testimonials. `scripts/seed.php` seeds the sample case studies and articles from `data/fallback.php`. Services and testimonials are managed directly in MySQL (for example with phpMyAdmin) or by editing the SQL; case studies and insights have full admin CRUD screens.
+It seeds four services and three sample testimonials. `scripts/seed.php` seeds the sample case studies and articles from `data/fallback.php`. Services and testimonials are managed directly in MySQL (for example with phpMyAdmin) or by editing the SQL; case studies and insights have full admin CRUD screens. The React site's content lives in `site_content`: `scripts/seed-content.php` seeds it from [`frontend/src/data/content.json`](frontend/src/data/content.json) (`--reset` restores the bundled default, `--status` prints the current version), and the first API call installs the tables automatically if they are missing. Edit it from `/app/admin/` or the PHP admin — every save is recorded in `site_content_revisions`.
 
 ### Public content fallback
 
@@ -363,6 +381,8 @@ Located at `/admin/login.php`:
 - **Case Studies:** list, create, edit, publish/unpublish, feature, reorder, delete
 - **Insights:** list, create, edit Markdown articles, tags, excerpt counter, estimated read time, delete
 - **Inquiries:** filter by status (`new`, `read`, `replied`, `archived`), update status, reply by email, delete
+
+The React content admin at **`/app/admin/`** uses the same `admin_users` accounts and session (`admin_authenticate()` in [`admin/bootstrap.php`](admin/bootstrap.php)) and adds full editing of every React site section, revision history and the shared inquiry inbox. It talks to `/api/admin/*.php` with CSRF tokens and optimistic locking, and never commits to GitHub.
 
 Security details:
 
@@ -426,9 +446,12 @@ This site is built to rank for **“Samson Musyoka”** and **“SK Musyoka”**
    - `APP_URL=https://skmusyoka.in`
    - real database credentials, `APP_KEY`, `CONTACT_EMAIL`, mail settings
 3. Create a MySQL database/user, import `database.sql`, then run `php scripts/seed.php` from SSH or your host's terminal.
-4. Create the admin account via `/admin/setup.php` (then remove `ADMIN_SETUP_KEY`) or `php scripts/create-admin.php`.
-5. Enable SSL, then uncomment the HTTPS and non-www redirect blocks at the top of `.htaccess`.
-6. Ensure `AllowOverride All` is enabled so `.htaccess` rewrites work.
+4. Optionally run `php scripts/seed-content.php` to seed the React site content (the API seeds it automatically on first load if the tables are empty).
+5. Create the admin account via `/admin/setup.php` (then remove `ADMIN_SETUP_KEY`) or `php scripts/create-admin.php`.
+6. Enable SSL, then uncomment the HTTPS and non-www redirect blocks at the top of `.htaccess`.
+7. Ensure `AllowOverride All` is enabled so `.htaccess` rewrites work.
+
+After deploying, the full-stack app is available at `https://your-domain/app/` (React site) and `https://your-domain/app/admin/` (content admin); the API lives under `https://your-domain/api/`. The committed `app/` build means Node.js is **not** required on the host — rebuild locally and re-upload `app/` only when `frontend/` source changes.
 
 ### Nginx
 
@@ -443,7 +466,8 @@ server {
 
     # Block dotfiles and internal paths
     location ~ /\.(?!well-known) { deny all; }
-    location ~ ^/(config|includes|data|scripts|admin/includes)/ { deny all; }
+    location ~ ^/(config|includes|data|scripts|frontend|admin/includes)/ { deny all; }
+    location ~ ^/api/_ { deny all; }
     location ~* \.(sql|md|log|env|ini|bak|sh|lock)$ { deny all; }
 
     # Clean URLs
@@ -521,8 +545,6 @@ Recommended steps:
 The GitHub Actions workflows in `.github/workflows/` run on every push and pull request to `main`:
 
 - `ci.yml` — PHP syntax lint (`php -l`) across all PHP files on PHP 8.2 and 8.3, JavaScript syntax check (`node --check`) for every file in `assets/js/`, and XML well-formedness check for SVG files in `assets/img/`
-- `pages.yml` — builds `frontend/` (React portfolio) with Node 22 and deploys `frontend/dist` to GitHub Pages
-
 Local checks you can run before pushing:
 
 ```bash
@@ -531,6 +553,9 @@ find . -name '*.php' -not -path './.git/*' -exec php -l {} \;
 
 # JavaScript syntax
 for f in assets/js/*.js; do node --check "$f"; done
+
+# React frontend type-check, lint and build
+cd frontend && npm ci && npm run lint && npm run build
 ```
 
 Manual QA checklist:

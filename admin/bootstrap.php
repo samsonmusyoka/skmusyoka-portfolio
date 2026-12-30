@@ -140,6 +140,102 @@ function admin_status_label(string $status): string
 }
 
 /**
+ * Authenticate an administrator by email and password, with per-account
+ * lockout after 5 failed attempts and timing-safe checks.
+ *
+ * Shared by the PHP admin login form (admin/login.php) and the JSON API used
+ * by the React admin (api/admin/login.php).
+ *
+ * @return array{ok: bool, status?: int, error?: string, user?: array{id: int, name: string, email: string, role: string}}
+ */
+function admin_authenticate(PDO $pdo, string $email, string $password): array
+{
+    $email = strtolower(trim($email));
+    $email = mb_substr($email, 0, 190);
+
+    if ($email === '' || $password === '') {
+        return ['ok' => false, 'status' => 400, 'error' => 'Please enter your email address and password.'];
+    }
+
+    $stmt = $pdo->prepare('SELECT * FROM admin_users WHERE email = ? LIMIT 1');
+    $stmt->execute([$email]);
+    $admin = $stmt->fetch() ?: null;
+
+    $now = new DateTimeImmutable('now');
+    $lockedUntil = null;
+    if (is_array($admin) && !empty($admin['locked_until'])) {
+        try {
+            $lockedUntil = new DateTimeImmutable((string) $admin['locked_until']);
+        } catch (Throwable) {
+            $lockedUntil = null;
+        }
+    }
+
+    if ($lockedUntil !== null && $lockedUntil > $now) {
+        $minutes = max(1, (int) ceil(($lockedUntil->getTimestamp() - $now->getTimestamp()) / 60));
+        return [
+            'ok' => false,
+            'status' => 423,
+            'error' => 'Too many failed attempts. Please try again in ' . $minutes . ' minute' . ($minutes === 1 ? '' : 's') . '.',
+        ];
+    }
+
+    // Valid bcrypt hash used only to equalise timing when the account does not exist.
+    $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+    $hash = is_array($admin) ? (string) $admin['password_hash'] : $dummyHash;
+    $valid = password_verify($password, $hash);
+
+    if (is_array($admin) && $valid) {
+        $reset = $pdo->prepare('UPDATE admin_users SET failed_attempts = 0, locked_until = NULL, last_login_at = NOW() WHERE id = ?');
+        $reset->execute([(int) $admin['id']]);
+
+        if (password_needs_rehash((string) $admin['password_hash'], PASSWORD_DEFAULT)) {
+            $rehash = $pdo->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?');
+            $rehash->execute([password_hash($password, PASSWORD_DEFAULT), (int) $admin['id']]);
+        }
+
+        session_regenerate_id(true);
+        unset($_SESSION['csrf_token']);
+        $_SESSION['admin_id'] = (int) $admin['id'];
+        $_SESSION['admin_name'] = (string) $admin['name'];
+        $_SESSION['admin_email'] = (string) $admin['email'];
+        $_SESSION['admin_role'] = (string) $admin['role'];
+        $_SESSION['admin_last_activity'] = time();
+
+        return [
+            'ok' => true,
+            'user' => [
+                'id' => (int) $admin['id'],
+                'name' => (string) $admin['name'],
+                'email' => (string) $admin['email'],
+                'role' => (string) $admin['role'],
+            ],
+        ];
+    }
+
+    if (is_array($admin)) {
+        $attempts = (int) $admin['failed_attempts'] + 1;
+        if ($attempts >= 5) {
+            $lock = $pdo->prepare('UPDATE admin_users SET failed_attempts = 0, locked_until = ? WHERE id = ?');
+            $lock->execute([(new DateTimeImmutable('+15 minutes'))->format('Y-m-d H:i:s'), (int) $admin['id']]);
+            $error = 'Too many failed attempts. Please try again in 15 minutes.';
+            $status = 423;
+        } else {
+            $bump = $pdo->prepare('UPDATE admin_users SET failed_attempts = ? WHERE id = ?');
+            $bump->execute([$attempts, (int) $admin['id']]);
+            $error = 'The email or password is incorrect.';
+            $status = 401;
+        }
+    } else {
+        $error = 'The email or password is incorrect.';
+        $status = 401;
+    }
+
+    usleep(300000);
+    return ['ok' => false, 'status' => $status, 'error' => $error];
+}
+
+/**
  * Ensure a slug is unique in a table, appending -2, -3 ... when needed.
  */
 function admin_unique_slug(PDO $pdo, string $table, string $slug, ?int $ignoreId = null): string

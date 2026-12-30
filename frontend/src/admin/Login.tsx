@@ -1,24 +1,24 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { asset } from '../lib/asset'
-import { CONTENT_URL, NEW_TOKEN_URL, REPO_NAME, REPO_OWNER, SITE_URL } from './config'
+import { PHP_ADMIN_URL, SETUP_URL, SITE_URL } from './config'
 
 type LoginProps = {
-  onConnect: (token: string, remember: boolean) => void
+  onLogin: (email: string, password: string) => void
   error: string | null
   busy: boolean
 }
 
-export function Login({ onConnect, error, busy }: LoginProps) {
-  const [token, setToken] = useState('')
-  const [remember, setRemember] = useState(false)
+export function Login({ onLogin, error, busy }: LoginProps) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [reveal, setReveal] = useState(false)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const trimmed = token.trim()
-    if (!trimmed || busy) return
-    onConnect(trimmed, remember)
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || !password || busy) return
+    onLogin(trimmedEmail, password)
   }
 
   return (
@@ -33,49 +33,51 @@ export function Login({ onConnect, error, busy }: LoginProps) {
         </div>
 
         <p className="login-lead">
-          This admin publishes directly to{' '}
-          <code>
-            {REPO_OWNER}/{REPO_NAME}
-          </code>
-          . Sign in with a GitHub fine-grained token that can edit this one repository.
+          This admin edits the React portfolio (content, case studies, insights and contact details) and saves every
+          change straight to the <strong>MySQL database</strong> through the PHP API. Changes are live on the site as
+          soon as you publish.
         </p>
 
         <ol className="login-steps">
           <li>
-            Open GitHub → <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens</strong>{' '}
-            and choose <strong>Generate new token</strong>.{' '}
-            <a href={NEW_TOKEN_URL} target="_blank" rel="noreferrer noopener">
-              Open token page ↗
-            </a>
+            <strong>Same account as the PHP admin.</strong> Use the email address and password you created for{' '}
+            <a href={PHP_ADMIN_URL}>/admin/</a>.
           </li>
           <li>
-            <strong>Repository access:</strong> Only select repositories →{' '}
-            <code>
-              {REPO_OWNER}/{REPO_NAME}
-            </code>
-            .
+            <strong>First time on a new installation?</strong> Create the administrator at{' '}
+            <a href={SETUP_URL}>/admin/setup.php</a> (or run <code>php scripts/create-admin.php</code> on the server),
+            then come back here.
           </li>
           <li>
-            <strong>Repository permissions:</strong> Contents → <em>Read and write</em>. Optionally Actions →{' '}
-            <em>Read-only</em> so the admin can show live deploy status.
-          </li>
-          <li>
-            Generate the token (it starts with <code>github_pat_</code>), copy it, and paste it below.
+            <strong>Forgotten password?</strong> Reset it on the server with{' '}
+            <code>php scripts/create-admin.php "Full Name" you@example.com "NewPassword123!"</code>.
           </li>
         </ol>
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="field">
-            <label htmlFor="admin-token">GitHub fine-grained token</label>
+            <label htmlFor="admin-email">Email address</label>
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              spellCheck={false}
+              placeholder="admin@skmusyoka.in"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoFocus
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="admin-password">Password</label>
             <div className="token-row">
               <input
-                id="admin-token"
+                id="admin-password"
                 type={reveal ? 'text' : 'password'}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="github_pat_…"
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
               />
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReveal((value) => !value)}>
                 {reveal ? 'Hide' : 'Show'}
@@ -83,24 +85,15 @@ export function Login({ onConnect, error, busy }: LoginProps) {
             </div>
           </div>
 
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(event) => setRemember(event.target.checked)}
-            />
-            <span>Remember this token on this device (otherwise it is kept only for this browser session)</span>
-          </label>
-
           {error ? (
             <p className="alert alert--error" role="alert">
-              {error}
+              <span>{error}</span>
             </p>
           ) : null}
 
           <div className="login-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy || token.trim().length === 0}>
-              {busy ? 'Connecting…' : 'Connect to GitHub'}
+            <button type="submit" className="btn btn-primary" disabled={busy || email.trim().length === 0 || password.length === 0}>
+              {busy ? 'Signing in…' : 'Sign in'}
             </button>
             <a className="btn btn-ghost" href={SITE_URL}>
               Back to site
@@ -109,11 +102,8 @@ export function Login({ onConnect, error, busy }: LoginProps) {
         </form>
 
         <p className="login-note">
-          The token stays in this browser and is sent only to <code>api.github.com</code>. Use a token scoped to this
-          repository with an expiry date. Content file:{' '}
-          <a href={CONTENT_URL} target="_blank" rel="noreferrer noopener">
-            content.json ↗
-          </a>
+          Sessions are protected by an HttpOnly cookie and a per-session CSRF token, and five failed attempts lock the
+          account for 15 minutes. Sign out when you finish on a shared computer.
         </p>
       </div>
     </div>

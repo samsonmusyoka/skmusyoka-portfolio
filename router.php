@@ -2,8 +2,11 @@
 /**
  * Router for PHP's built-in development server.
  *
- * Usage: php -S localhost:8000 router.php
+ * Usage: php -S 127.0.0.1:8000 router.php
  * Production uses .htaccess (Apache/LiteSpeed) instead of this file.
+ *
+ * Serves the PHP site, the JSON API under /api/ and the built React app
+ * (frontend build output) under /app/, including the admin at /app/admin/.
  */
 declare(strict_types=1);
 
@@ -20,6 +23,32 @@ $path = trim($path, '/');
 if ($path === '') {
     require __DIR__ . '/index.php';
     return true;
+}
+
+// Internal API bootstrap (never a public endpoint).
+if (str_starts_with($path, 'api/_')) {
+    http_response_code(403);
+    exit("Forbidden\n");
+}
+
+// API endpoints run directly.
+if (preg_match('#^api/(?:admin/)?[a-z0-9-]+\.php$#', $path) === 1 && is_file(__DIR__ . '/' . $path)) {
+    return false;
+}
+
+// Built React app: /app/ and /app/admin/ are the SPA shells; assets are static files.
+if ($path === 'app') {
+    header('Content-Type: text/html; charset=utf-8');
+    readfile(__DIR__ . '/app/index.html');
+    return true;
+}
+if ($path === 'app/admin') {
+    header('Content-Type: text/html; charset=utf-8');
+    readfile(__DIR__ . '/app/admin/index.html');
+    return true;
+}
+if (str_starts_with($path, 'app/') && !str_contains($path, '..') && is_file(__DIR__ . '/' . $path)) {
+    return false;
 }
 
 // Static assets and crawler files.

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { brand, copy, projectTypes } from '../data/content'
+import { API_BASE } from '../lib/api'
 import { Icon } from './Icons'
 
 type FormState = {
@@ -37,8 +38,15 @@ function validate(values: FormState): FormErrors {
 export function Contact() {
   const [form, setForm] = useState<FormState>(initialForm)
   const [errors, setErrors] = useState<FormErrors>({})
-  const [mailtoHref, setMailtoHref] = useState<string | null>(null)
+  const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [sending, setSending] = useState(false)
+  const startedAt = useRef(0)
+  const honeypot = useRef<HTMLInputElement>(null)
   const text = copy.contact
+
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [])
 
   const update =
     (field: keyof FormState) =>
@@ -48,38 +56,79 @@ export function Contact() {
       setErrors((previous) => (previous[field] ? { ...previous, [field]: undefined } : previous))
     }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors = validate(form)
     setErrors(nextErrors)
+    setStatus(null)
 
     const firstInvalid = (Object.keys(nextErrors) as Array<keyof FormState>)[0]
     if (firstInvalid) {
-      setMailtoHref(null)
       const field = event.currentTarget.elements.namedItem(firstInvalid)
       if (field instanceof HTMLElement) field.focus()
       return
     }
 
-    const subject = `Free consultation request — ${form.projectType}`
-    const lines = [
-      'Hi Samson,',
-      '',
-      `Name: ${form.name.trim()}`,
-      `Email: ${form.email.trim()}`,
-      form.company.trim() ? `Company: ${form.company.trim()}` : null,
-      `Project type: ${form.projectType}`,
-      '',
-      'About the project:',
-      form.message.trim(),
-    ].filter((line): line is string => line !== null)
-    const href = `mailto:${brand.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-      lines.join('\n'),
-    )}`
+    if (sending) return
+    setSending(true)
+    try {
+      const response = await fetch(`${API_BASE}/contact.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          company: form.company.trim(),
+          projectType: form.projectType,
+          message: form.message.trim(),
+          website: honeypot.current?.value ?? '',
+          startedAt: startedAt.current,
+        }),
+      })
 
-    // Static site: hand the composed request to the visitor's email client instead of faking a server success.
-    setMailtoHref(href)
-    window.location.href = href
+      let data: { ok?: boolean; message?: string; error?: string; fields?: Record<string, string> } = {}
+      try {
+        data = (await response.json()) as typeof data
+      } catch {
+        // non-JSON response (e.g. a proxy error page) — fall back to a generic message
+      }
+
+      if (!response.ok || data.ok !== true) {
+        if (data.fields && typeof data.fields === 'object') {
+          const serverErrors: FormErrors = {}
+          for (const key of Object.keys(nextErrors) as Array<keyof FormState>) {
+            const message = data.fields[key]
+            if (typeof message === 'string' && message) serverErrors[key] = message
+          }
+          if (Object.keys(serverErrors).length > 0) setErrors(serverErrors)
+        }
+        const formMessage = typeof data.fields?.form === 'string' && data.fields.form ? data.fields.form : null
+        setStatus({
+          kind: 'error',
+          text:
+            formMessage ??
+            data.error ??
+            `Your request could not be sent just now. Please try again or email ${brand.email}.`,
+        })
+        return
+      }
+
+      setStatus({
+        kind: 'success',
+        text:
+          data.message ??
+          `Thank you, ${form.name.trim()}. Your inquiry has been received — I will reply within one business day.`,
+      })
+      setForm(initialForm)
+      startedAt.current = Date.now()
+    } catch {
+      setStatus({
+        kind: 'error',
+        text: `The server could not be reached. Please try again, or email ${brand.email} directly.`,
+      })
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -104,6 +153,15 @@ export function Contact() {
             <p className="contact-form-card__intro">{text.formIntro}</p>
 
             <form className="booking-form" noValidate onSubmit={handleSubmit}>
+              <input
+                ref={honeypot}
+                className="hp-field"
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
               <div className="form-row">
                 <div className={`form-field${errors.name ? ' has-error' : ''}`}>
                   <label htmlFor="contact-name">{text.nameLabel}</label>
@@ -213,18 +271,19 @@ export function Contact() {
               </div>
 
               <div className="form-foot">
-                <button type="submit" className="btn btn-primary btn-lg">
-                  {text.submitLabel}
+                <button type="submit" className="btn btn-primary btn-lg" disabled={sending} aria-busy={sending || undefined}>
+                  {sending ? 'Sending…' : text.submitLabel}
                   <Icon name="arrowRight" />
                 </button>
                 <p className="form-note">{text.formNote}</p>
               </div>
 
-              {mailtoHref ? (
-                <p className="form-status" role="status">
-                  Your email app should now be open with the request ready to send. If nothing happened,{' '}
-                  <a href={mailtoHref}>open the message directly</a> or email{' '}
-                  <a href={`mailto:${brand.email}`}>{brand.email}</a>.
+              {status ? (
+                <p
+                  className={`form-status${status.kind === 'error' ? ' form-status--error' : ''}`}
+                  role={status.kind === 'error' ? 'alert' : 'status'}
+                >
+                  {status.text}
                 </p>
               ) : null}
             </form>

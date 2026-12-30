@@ -5,7 +5,7 @@
 # ============================================================================
 
 Options -Indexes -MultiViews
-DirectoryIndex index.php
+DirectoryIndex index.php index.html
 AddDefaultCharset UTF-8
 
 <IfModule mod_mime.c>
@@ -38,6 +38,8 @@ AddDefaultCharset UTF-8
     # Block application internals, documentation, dumps and dev scripts.
     # ------------------------------------------------------------------
     RewriteRule ^(?:config|includes|data|scripts|admin/includes)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:frontend|node_modules)(?:/|$) - [F,L,NC]
+    RewriteRule ^api/_ - [F,L,NC]
     RewriteRule ^(?:README\.md|LICENSE|database\.sql|router\.php|composer\.(?:json|lock)|package(?:-lock)?\.json)(?:$|/) - [F,L,NC]
     RewriteRule \.(?:sql|md|log|env|ini|bak|sh|lock)$ - [F,L,NC]
 

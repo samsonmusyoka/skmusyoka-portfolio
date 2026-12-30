@@ -4,10 +4,19 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './index.css'
-import App from './App'
+import { loadSiteContent } from './data/content'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+async function start() {
+  // Load the published content from MySQL (via /api/content.php) before the app
+  // renders, so module-level values such as the hero name are computed once
+  // from live data. Falls back to the bundled content.json when offline.
+  await loadSiteContent()
+  const { default: App } = await import('./App')
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}
+
+void start()

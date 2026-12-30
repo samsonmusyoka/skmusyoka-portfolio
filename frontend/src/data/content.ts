@@ -1,3 +1,4 @@
+import { API_BASE } from '../lib/api'
 import rawContent from './content.json'
 import { ICON_NAMES } from './icons'
 import type { IconName } from './icons'
@@ -167,11 +168,43 @@ export type SiteContent = {
 }
 
 /**
- * content.json is the single source of truth edited by the admin at /admin/.
- * This assignment is type-checked at build time, so a malformed commit fails the
- * Pages build and the previously deployed site stays live.
+ * content.json bundled with the app: the build-time default and the fallback
+ * when the PHP API is unreachable. The live document is edited in the admin at
+ * /app/admin/ and served from MySQL by GET /api/content.php. The assignment
+ * below keeps the bundled copy structurally type-checked at build time.
  */
-const content: SiteContent = rawContent
+const bundled: SiteContent = rawContent
+
+export type ContentSource = 'api' | 'bundled'
+
+const ARRAY_KEYS = [
+  'navItems',
+  'techPills',
+  'services',
+  'processSteps',
+  'caseStudies',
+  'techStack',
+  'insights',
+  'projectTypes',
+] as const
+const OBJECT_KEYS = ['seo', 'brand', 'copy'] as const
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/** Light shape check for content coming from the API; the server validates the rest. */
+function isSiteContent(value: unknown): value is SiteContent {
+  if (!isPlainObject(value)) return false
+  for (const key of ARRAY_KEYS) {
+    if (!Array.isArray(value[key])) return false
+  }
+  for (const key of OBJECT_KEYS) {
+    if (!isPlainObject(value[key])) return false
+  }
+  const copy = value.copy as Record<string, unknown>
+  return isPlainObject(copy.header) && isPlainObject(copy.hero) && isPlainObject(copy.contact)
+}
 
 function resolveCalendarUrl(brand: Brand): string {
   const booking = brand.bookingUrl.trim()
@@ -181,14 +214,53 @@ function resolveCalendarUrl(brand: Brand): string {
   return `mailto:${brand.email}?subject=${encodeURIComponent('Book a free consultation')}`
 }
 
-export const seo = content.seo
-export const brand = { ...content.brand, calendarUrl: resolveCalendarUrl(content.brand) }
-export const navItems = content.navItems
-export const techPills = content.techPills
-export const services = content.services
-export const processSteps = content.processSteps
-export const caseStudies = content.caseStudies
-export const techStack = content.techStack
-export const insights = content.insights
-export const projectTypes = content.projectTypes
-export const copy = content.copy
+function brandWithCalendar(brand: Brand): Brand & { calendarUrl: string } {
+  return { ...brand, calendarUrl: resolveCalendarUrl(brand) }
+}
+
+// Live bindings: components read these during render, after loadSiteContent().
+export let seo: Seo = bundled.seo
+export let brand: Brand & { calendarUrl: string } = brandWithCalendar(bundled.brand)
+export let navItems: NavItem[] = bundled.navItems
+export let techPills: string[] = bundled.techPills
+export let services: Service[] = bundled.services
+export let processSteps: ProcessStep[] = bundled.processSteps
+export let caseStudies: CaseStudy[] = bundled.caseStudies
+export let techStack: TechItem[] = bundled.techStack
+export let insights: Insight[] = bundled.insights
+export let projectTypes: string[] = bundled.projectTypes
+export let copy: Copy = bundled.copy
+export let contentSource: ContentSource = 'bundled'
+
+/**
+ * Fetch the published content from the PHP API and apply it to the exported
+ * bindings. Falls back silently to the bundled document when the API is not
+ * reachable. Call this once before rendering the app.
+ */
+export async function loadSiteContent(): Promise<ContentSource> {
+  try {
+    const response = await fetch(`${API_BASE}/content.php`, {
+      headers: { Accept: 'application/json' },
+      cache: 'no-cache',
+    })
+    if (!response.ok) return contentSource
+    const data: unknown = await response.json()
+    if (!isSiteContent(data)) return contentSource
+
+    seo = data.seo
+    brand = brandWithCalendar(data.brand)
+    navItems = data.navItems
+    techPills = data.techPills
+    services = data.services
+    processSteps = data.processSteps
+    caseStudies = data.caseStudies
+    techStack = data.techStack
+    insights = data.insights
+    projectTypes = data.projectTypes
+    copy = data.copy
+    contentSource = 'api'
+  } catch {
+    // API unreachable — keep the bundled content so the page still renders.
+  }
+  return contentSource
+}
