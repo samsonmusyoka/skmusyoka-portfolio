@@ -1036,3 +1036,121 @@ button {
   font-size: 0.76rem;
   overflow-wrap: anywhere;
 }
+
+/* Account & announcements -------------------------------------------------- */
+.field__error {
+  margin: 0.4rem 0 0;
+  color: #fca5a5;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.admin-tab__badge--live {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+
+.announce-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.announce-editor,
+.account-form {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 14px;
+  background: rgba(34, 211, 238, 0.04);
+}
+
+.account-form--new {
+  margin-top: 1rem;
+  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.announce-editor h3,
+.account-form h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.announce-editor__actions,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.announce-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+
+.announce-check input {
+  margin-top: 0.2rem;
+  accent-color: var(--cyan);
+}
+
+.announce-check span {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.announce-check strong {
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.announce-card {
+  border-left: 3px solid var(--border);
+}
+
+.announce-card--info {
+  border-left-color: rgba(56, 189, 248, 0.7);
+}
+
+.announce-card--warning {
+  border-left-color: rgba(245, 158, 11, 0.75);
+}
+
+.announce-card--critical {
+  border-left-color: rgba(248, 113, 113, 0.8);
+}
+
+.announce-pill--live {
+  color: var(--green);
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.announce-pill--scheduled {
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.announce-pill--expired {
+  color: var(--muted);
+}
+
+.announce-pill--draft {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.1);
+}

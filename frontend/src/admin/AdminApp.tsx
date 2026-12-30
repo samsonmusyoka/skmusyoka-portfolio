@@ -7,7 +7,9 @@ import { asset } from '../lib/asset'
 import {
   ApiError,
   describeError,
+  fetchAccounts,
   fetchAdminContent,
+  fetchAnnouncements,
   fetchInquiries,
   fetchRevision,
   fetchSession,
@@ -15,10 +17,12 @@ import {
   logoutAdmin,
   saveAdminContent,
 } from './api'
-import type { AdminUser, Inquiry, Revision } from './api'
+import type { AdminAccount, AdminUser, Announcement, Inquiry, Revision } from './api'
 import { DEFAULT_CONTENT_PATH, SITE_URL } from './config'
 import { Login } from './Login'
 import { AboutProcessTab } from './tabs/AboutProcessTab'
+import { AccountTab } from './tabs/AccountTab'
+import { AnnouncementsTab } from './tabs/AnnouncementsTab'
 import { BrandTab } from './tabs/BrandTab'
 import { CaseStudiesTab } from './tabs/CaseStudiesTab'
 import { ContactTab } from './tabs/ContactTab'
@@ -39,7 +43,9 @@ type TabId =
   | 'stack'
   | 'insights'
   | 'contact'
+  | 'announcements'
   | 'inquiries'
+  | 'account'
 
 type ContentTab = { id: TabId; label: string; areas: AreaId[]; render?: (props: TabProps) => React.ReactNode }
 
@@ -52,7 +58,9 @@ const TABS: ContentTab[] = [
   { id: 'stack', label: 'Tech stack', areas: ['stack'], render: (props) => <StackTab {...props} /> },
   { id: 'insights', label: 'Insights', areas: ['insights'], render: (props) => <InsightsTab {...props} /> },
   { id: 'contact', label: 'Contact', areas: ['contact'], render: (props) => <ContactTab {...props} /> },
+  { id: 'announcements', label: 'Announcements', areas: [] },
   { id: 'inquiries', label: 'Inquiries', areas: [] },
+  { id: 'account', label: 'Account', areas: [] },
 ]
 
 type Phase = 'loading' | 'signedOut' | 'ready'
@@ -77,6 +85,10 @@ export function AdminApp() {
   const [revisions, setRevisions] = useState<Revision[]>([])
   const [inquiries, setInquiries] = useState<Inquiry[] | null>(null)
   const [inquiriesError, setInquiriesError] = useState<string | null>(null)
+  const [announcements, setAnnouncements] = useState<Announcement[] | null>(null)
+  const [announcementsError, setAnnouncementsError] = useState<string | null>(null)
+  const [accounts, setAccounts] = useState<AdminAccount[] | null>(null)
+  const [accountsError, setAccountsError] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('brand')
   const [notice, setNotice] = useState<NoticeState | null>(null)
   const [publishOpen, setPublishOpen] = useState(false)
@@ -92,6 +104,10 @@ export function AdminApp() {
     setRevisions([])
     setInquiries(null)
     setInquiriesError(null)
+    setAnnouncements(null)
+    setAnnouncementsError(null)
+    setAccounts(null)
+    setAccountsError(null)
     setPublishOpen(false)
     setHistoryOpen(false)
     setNotice(null)
@@ -130,6 +146,36 @@ export function AdminApp() {
     }
   }, [sessionLost])
 
+  const loadAnnouncements = useCallback(async () => {
+    try {
+      const result = await fetchAnnouncements()
+      setAnnouncements(result.announcements)
+      setAnnouncementsError(null)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again.')
+        return
+      }
+      setAnnouncementsError(describeError(error))
+      setAnnouncements((previous) => previous ?? [])
+    }
+  }, [sessionLost])
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      const result = await fetchAccounts()
+      setAccounts(result.accounts)
+      setAccountsError(null)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        sessionLost('Your session expired. Please sign in again.')
+        return
+      }
+      setAccountsError(describeError(error))
+      setAccounts((previous) => previous ?? [])
+    }
+  }, [sessionLost])
+
   // Restore an existing session (same cookie as the PHP admin) on load.
   useEffect(() => {
     let cancelled = false
@@ -145,6 +191,7 @@ export function AdminApp() {
         setUser(session.user)
         await loadWorkspace()
         if (!cancelled) void loadInquiries()
+        if (!cancelled) void loadAnnouncements()
       } catch (error) {
         if (cancelled) return
         setAuthError(describeError(error))
@@ -155,7 +202,7 @@ export function AdminApp() {
     return () => {
       cancelled = true
     }
-  }, [loadWorkspace, loadInquiries])
+  }, [loadWorkspace, loadInquiries, loadAnnouncements])
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -171,12 +218,13 @@ export function AdminApp() {
         setCsrf(result.csrfToken)
         await loadWorkspace()
         void loadInquiries()
+        void loadAnnouncements()
       } catch (error) {
         setPhase('signedOut')
         setAuthError(describeError(error))
       }
     },
-    [csrf, loadWorkspace, loadInquiries],
+    [csrf, loadWorkspace, loadInquiries, loadAnnouncements],
   )
 
   const baselineJson = useMemo(() => (snapshot ? serialize(snapshot.data) : ''), [snapshot])
@@ -216,6 +264,10 @@ export function AdminApp() {
     setRevisions([])
     setInquiries(null)
     setInquiriesError(null)
+    setAnnouncements(null)
+    setAnnouncementsError(null)
+    setAccounts(null)
+    setAccountsError(null)
     setNotice(null)
     setAuthError(null)
     setPublishOpen(false)
@@ -331,6 +383,7 @@ export function AdminApp() {
 
   const activeTab = TABS.find((item) => item.id === tab) ?? TABS[0]
   const newInquiries = inquiries ? inquiries.filter((item) => item.status === 'new').length : 0
+  const liveAnnouncements = announcements ? announcements.filter((item) => item.status === 'live').length : 0
 
   return (
     <div className="admin-root">
@@ -388,7 +441,14 @@ export function AdminApp() {
         <nav className="admin-tabs" aria-label="Content sections">
           {TABS.map((item) => {
             const count = issues.filter((issue) => item.areas.includes(issue.area)).length
-            const badge = item.id === 'inquiries' ? newInquiries : count
+            const badge =
+              item.id === 'inquiries' ? newInquiries : item.id === 'announcements' ? liveAnnouncements : count
+            const badgeClass =
+              item.id === 'inquiries'
+                ? ' admin-tab__badge--new'
+                : item.id === 'announcements'
+                  ? ' admin-tab__badge--live'
+                  : ''
             return (
               <button
                 key={item.id}
@@ -397,12 +457,14 @@ export function AdminApp() {
                 onClick={() => {
                   setTab(item.id)
                   if (item.id === 'inquiries') void loadInquiries()
+                  if (item.id === 'announcements') void loadAnnouncements()
+                  if (item.id === 'account') void loadAccounts()
                 }}
                 aria-current={item.id === tab ? 'true' : undefined}
               >
                 <span>{item.label}</span>
                 {badge > 0 ? (
-                  <span className={`admin-tab__badge${item.id === 'inquiries' ? ' admin-tab__badge--new' : ''}`}>{badge}</span>
+                  <span className={`admin-tab__badge${badgeClass}`}>{badge}</span>
                 ) : null}
               </button>
             )
@@ -416,6 +478,25 @@ export function AdminApp() {
               inquiries={inquiries}
               error={inquiriesError}
               onRefresh={loadInquiries}
+              notify={notify}
+            />
+          ) : activeTab.id === 'announcements' ? (
+            <AnnouncementsTab
+              csrf={csrf}
+              announcements={announcements}
+              error={announcementsError}
+              onRefresh={loadAnnouncements}
+              notify={notify}
+            />
+          ) : activeTab.id === 'account' ? (
+            <AccountTab
+              csrf={csrf}
+              user={user ?? { id: 0, name: '', email: '', role: 'admin' }}
+              accounts={accounts}
+              accountsError={accountsError}
+              onRefreshAccounts={loadAccounts}
+              onUserChanged={(next) => setUser(next)}
+              onCsrfChanged={(next) => setCsrf(next)}
               notify={notify}
             />
           ) : (

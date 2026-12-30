@@ -84,6 +84,8 @@ $ctaHref = consultation_url();
     <?= icon('arrow-right') ?>
 </button>
 
+<?= announcements_render_popup($siteAnnouncements ?? announcements_active_safe()) ?>
+
 <?php if (!empty($loadHero3d)): ?>
 <script src="<?= e(asset('assets/js/hero-3d.js')) ?>" defer></script>
 <?php endif; ?>

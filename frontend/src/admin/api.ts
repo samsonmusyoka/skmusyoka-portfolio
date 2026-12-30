@@ -1,5 +1,6 @@
 import type { SiteContent } from '../data/content'
 import { API_BASE } from '../lib/api'
+import type { AnnouncementDisplay, AnnouncementTone, AnnouncementType } from '../lib/announcements'
 
 export class ApiError extends Error {
   status: number
@@ -174,6 +175,98 @@ export function updateInquiryStatus(
 
 export function deleteInquiry(id: number, csrf: string): Promise<{ ok: boolean; id: number }> {
   return request(`/admin/inquiries.php?id=${encodeURIComponent(String(id))}`, { method: 'DELETE', csrf })
+}
+
+export type AnnouncementStatus = 'draft' | 'scheduled' | 'live' | 'expired'
+
+export type Announcement = {
+  id: number
+  title: string
+  message: string
+  type: AnnouncementType
+  tone: AnnouncementTone
+  display: AnnouncementDisplay
+  startsAt: string
+  endsAt: string | null
+  updatedAt: string
+  isPublished: boolean
+  status: AnnouncementStatus
+  createdAt: string | null
+  createdBy: string
+  updatedBy: string
+}
+
+export type AnnouncementInput = {
+  title: string
+  message: string
+  type: AnnouncementType
+  tone: AnnouncementTone
+  display: AnnouncementDisplay
+  startsAt: string
+  endsAt: string | null
+  isPublished: boolean
+}
+
+export function fetchAnnouncements(): Promise<{ ok: boolean; announcements: Announcement[]; now: string }> {
+  return request('/admin/announcements.php')
+}
+
+export function createAnnouncement(
+  input: AnnouncementInput,
+  csrf: string,
+): Promise<{ ok: boolean; announcement: Announcement }> {
+  return request('/admin/announcements.php', { method: 'POST', body: input, csrf })
+}
+
+export function updateAnnouncement(
+  id: number,
+  input: AnnouncementInput,
+  csrf: string,
+): Promise<{ ok: boolean; announcement: Announcement }> {
+  return request('/admin/announcements.php', { method: 'PUT', body: { id, ...input }, csrf })
+}
+
+export function deleteAnnouncement(id: number, csrf: string): Promise<{ ok: boolean; id: number }> {
+  return request(`/admin/announcements.php?id=${encodeURIComponent(String(id))}`, { method: 'DELETE', csrf })
+}
+
+export type AdminAccount = AdminUser & {
+  lastLoginAt: string | null
+  createdAt: string | null
+  isSelf: boolean
+}
+
+export function fetchAccount(): Promise<{ ok: boolean; user: AdminAccount }> {
+  return request('/admin/account.php')
+}
+
+export function updateAccount(
+  input: { name: string; email: string },
+  csrf: string,
+): Promise<{ ok: boolean; user: AdminAccount; csrfToken: string }> {
+  return request('/admin/account.php', { method: 'PUT', body: input, csrf })
+}
+
+export function changePassword(
+  input: { currentPassword: string; newPassword: string; confirmPassword: string },
+  csrf: string,
+): Promise<{ ok: boolean; message: string; csrfToken: string }> {
+  return request('/admin/account.php', { method: 'POST', body: input, csrf })
+}
+
+export function fetchAccounts(): Promise<{ ok: boolean; accounts: AdminAccount[] }> {
+  return request('/admin/accounts.php')
+}
+
+export function createAccount(
+  input: { name: string; email: string; password: string; confirmPassword: string },
+  csrf: string,
+): Promise<{ ok: boolean; account: AdminAccount }> {
+  return request('/admin/accounts.php', { method: 'POST', body: input, csrf })
+}
+
+export function deleteAccount(id: number, csrf: string): Promise<{ ok: boolean; id: number }> {
+  return request(`/admin/accounts.php?id=${encodeURIComponent(String(id))}`, { method: 'DELETE', csrf })
 }
 
 export function describeError(error: unknown): string {

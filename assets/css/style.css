@@ -4512,3 +4512,252 @@ a.tag:hover {
         font-size: 0.82em;
     }
 }
+
+/* --------------------------------------------------------------------------
+   Website announcements (bars + popup) — mirrors the React site at /app/
+   -------------------------------------------------------------------------- */
+.ann-bar {
+    --ann-accent: var(--blue);
+    --ann-tint: rgba(29, 95, 230, 0.1);
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(90deg, var(--ann-tint), transparent 72%), var(--surface);
+    color: var(--text);
+}
+
+.ann-bar[hidden] {
+    display: none;
+}
+
+.ann-bar--warning {
+    --ann-accent: var(--amber);
+    --ann-tint: rgba(194, 116, 11, 0.12);
+}
+
+.ann-bar--critical {
+    --ann-accent: var(--rose);
+    --ann-tint: rgba(225, 29, 72, 0.12);
+}
+
+.ann-bar__inner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.62rem 0;
+}
+
+.ann-bar--bar .ann-bar__inner {
+    padding: 0.42rem 0;
+}
+
+.ann-bar__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    color: var(--ann-accent);
+    background: var(--ann-tint);
+    border: 1px solid color-mix(in srgb, var(--ann-accent) 32%, transparent);
+}
+
+.ann-bar--bar .ann-bar__icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+}
+
+.ann-bar__icon .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.ann-bar--bar .ann-bar__icon .icon {
+    width: 0.8rem;
+    height: 0.8rem;
+}
+
+.ann-bar__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    color: var(--text-soft);
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.ann-bar--banner .ann-bar__text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.55rem;
+}
+
+.ann-bar--banner .ann-bar__title {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.ann-bar--bar .ann-bar__text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: 0.8rem;
+}
+
+.ann-bar--bar .ann-bar__title {
+    flex: none;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.ann-bar--bar .ann-bar__message {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ann-bar__close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.ann-bar__close:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+
+.ann-bar__close .icon {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+/* Popup dialog */
+.ann-popup {
+    width: min(460px, calc(100% - 2rem));
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+}
+
+.ann-popup[open] {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    z-index: 300;
+    height: fit-content;
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+}
+
+.ann-popup::backdrop {
+    background: rgba(4, 10, 22, 0.62);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.ann-popup--info {
+    border-top: 4px solid var(--blue);
+}
+
+.ann-popup--warning {
+    border-top: 4px solid var(--amber);
+}
+
+.ann-popup--critical {
+    border-top: 4px solid var(--rose);
+}
+
+.ann-popup__inner {
+    padding: 1.55rem 1.55rem 1.35rem;
+}
+
+.ann-popup__eyebrow {
+    margin: 0 0 0.7rem;
+}
+
+.ann-popup__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    color: var(--blue);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.ann-popup--warning .ann-popup__badge {
+    color: var(--amber);
+}
+
+.ann-popup--critical .ann-popup__badge {
+    color: var(--rose);
+}
+
+.ann-popup__badge .icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+.ann-popup h2 {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.ann-popup__message {
+    margin: 0.8rem 0 0;
+    color: var(--text-soft);
+    font-size: 0.96rem;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.ann-popup__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.35rem;
+}
+
+@media (max-width: 720px) {
+    .ann-bar--bar .ann-bar__text {
+        white-space: normal;
+        flex-wrap: wrap;
+        gap: 0.05rem 0.5rem;
+        overflow: visible;
+    }
+
+    .ann-bar--bar .ann-bar__message {
+        overflow: visible;
+    }
+}

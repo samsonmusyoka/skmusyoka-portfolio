@@ -11,3 +11,4 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/content.php';
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/site-content.php';
+require_once __DIR__ . '/announcements.php';

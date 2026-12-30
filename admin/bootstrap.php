@@ -31,6 +31,21 @@ function admin_user(): ?array
 
     $_SESSION['admin_last_activity'] = time();
 
+    // Deleting an administrator ends any existing session for that account.
+    try {
+        $pdo = db();
+        if ($pdo instanceof PDO) {
+            $exists = $pdo->prepare('SELECT COUNT(*) FROM admin_users WHERE id = ?');
+            $exists->execute([(int) $_SESSION['admin_id']]);
+            if ((int) $exists->fetchColumn() === 0) {
+                admin_logout_session();
+                return null;
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('[admin session] ' . $e->getMessage());
+    }
+
     return [
         'id' => (int) $_SESSION['admin_id'],
         'name' => (string) ($_SESSION['admin_name'] ?? 'Administrator'),
@@ -263,4 +278,46 @@ function admin_unique_slug(PDO $pdo, string $table, string $slug, ?int $ignoreId
         $candidate = $base . '-' . $suffix;
         $suffix++;
     }
+}
+
+/**
+ * Password policy shared by the account APIs — same rule as /admin/setup.php
+ * and scripts/create-admin.php: at least 12 characters with a letter and a
+ * number. Returns the problem message, or null when the password is fine.
+ */
+function admin_password_problem(string $password): ?string
+{
+    if (strlen($password) < 12 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+        return 'The password must be at least 12 characters and include at least one letter and one number.';
+    }
+    return null;
+}
+
+/**
+ * Shape an admin_users row for JSON responses (camelCase, ISO 8601 dates).
+ *
+ * @return array{id: int, name: string, email: string, role: string, lastLoginAt: ?string, createdAt: ?string, isSelf: bool}
+ */
+function admin_account_payload(array $row, bool $isSelf = false): array
+{
+    $iso = static function (?string $value): ?string {
+        if ($value === null || trim($value) === '') {
+            return null;
+        }
+        try {
+            return (new DateTimeImmutable($value))->format('c');
+        } catch (Throwable) {
+            return null;
+        }
+    };
+
+    return [
+        'id' => (int) $row['id'],
+        'name' => (string) $row['name'],
+        'email' => (string) $row['email'],
+        'role' => (string) ($row['role'] ?? 'admin'),
+        'lastLoginAt' => $iso(isset($row['last_login_at']) ? (string) $row['last_login_at'] : null),
+        'createdAt' => $iso(isset($row['created_at']) ? (string) $row['created_at'] : null),
+        'isSelf' => $isSelf,
+    ];
 }

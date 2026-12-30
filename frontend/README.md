@@ -5,8 +5,8 @@ Dark-mode personal site for **Samson Musyoka**, Cloud Engineer, AWS Solutions Ar
 Built with **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + drei + Framer Motion**, bundled by Vite into [`../app`](../app) and served at `/app/` by PHP.
 
 - **Public site:** `/app/` — local: <http://127.0.0.1:8000/app/>
-- **Content admin (add / edit / delete / reorder every section and read inquiries):** `/app/admin/` — local: <http://127.0.0.1:8000/app/admin/>
-- **JSON API (same origin, MySQL):** `/api/` — `content.php`, `contact.php`, `admin/session.php`, `admin/login.php`, `admin/logout.php`, `admin/content.php`, `admin/inquiries.php`
+- **Content admin (add / edit / delete / reorder every section, manage announcements + admin accounts and read inquiries):** `/app/admin/` — local: <http://127.0.0.1:8000/app/admin/>
+- **JSON API (same origin, MySQL):** `/api/` — `content.php`, `announcements.php`, `contact.php`, `admin/session.php`, `admin/login.php`, `admin/logout.php`, `admin/content.php`, `admin/inquiries.php`, `admin/announcements.php`, `admin/account.php`, `admin/accounts.php`
 
 ---
 
@@ -22,6 +22,7 @@ Built with **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + drei 
 | Accessibility | `prefers-reduced-motion` freezes animation and renders a static composition, skip link, visible `:focus-visible` rings, semantic landmarks, keyboard-operable dialogs (`<dialog>` with Escape/backdrop close), labelled form fields with inline errors. |
 | Content admin | A second Vite entry at `/app/admin/` (see [Content admin](#content-admin)) edits every section of the site and saves straight to MySQL through the PHP API (`/api/admin/content.php`). |
 | Full stack | React SPA at `/app/` pulls its content from MySQL via `GET /api/content.php` (ETag/304) with the bundled [`src/data/content.json`](src/data/content.json) as fallback; the booking form POSTs to `/api/contact.php` and is stored in `contact_inquiries`. Admin signs in against the same `admin_users` table as the PHP admin at `/admin/`. |
+| Announcements | `Announcements.tsx` fetches live notices from `GET /api/announcements.php` and renders banners / notification bars in a fixed top stack (`--announce-offset` pushes the header and hero down) plus a centred popup `<dialog>`. Dismissals live in `localStorage` under `skm-ann-dismissed:{id}:{updatedAt}`, shared with the PHP site, so an edited notice is shown again. |
 
 ---
 
@@ -79,18 +80,19 @@ frontend/
 │   │   └── icons.ts            # Allowed icon names
 │   ├── admin/                  # Content admin app (separate CSS, never bundled into the site)
 │   │   ├── main.tsx            # Admin mount
-│   │   ├── AdminApp.tsx        # Session state, draft/snapshot, 9 tabs, publish, history dialog
+│   │   ├── AdminApp.tsx        # Session state, draft/snapshot, 11 tabs, publish, history dialog
 │   │   ├── Login.tsx           # Email + password sign-in card (PHP session, same account as /admin/)
 │   │   ├── api.ts              # Same-origin /api/admin/* calls with X-CSRF-Token and typed errors
 │   │   ├── config.ts           # Site base, PHP admin URL, setup URL, default content path
 │   │   ├── fields.tsx / ids.ts # Form fields and repeating list editors
 │   │   ├── admin.css           # Admin design (dark only)
 │   │   └── tabs/               # Brand, Nav & Footer, Services, About & Process, Case studies,
-│   │                           # Tech stack, Insights, Contact, Inquiries
-│   ├── lib/                    # API_BASE, easing constants and base-path asset helper
+│   │                           # Tech stack, Insights, Contact, Announcements, Inquiries, Account
+│   ├── lib/                    # API_BASE, easing constants, announcement labels/keys, asset helper
 │   ├── hooks/                  # useTheme, usePrefersReducedMotion/useMediaQuery, useActiveSection
 │   ├── components/
 │   │   ├── Background.tsx      # Blueprint grid + starfield
+│   │   ├── Announcements.tsx   # Live banners / notification bars + dismissible popup dialog
 │   │   ├── Header.tsx          # Sticky glass nav, active section, theme toggle, mobile panel
 │   │   ├── Hero.tsx            # Hero copy, status pill, CTAs
 │   │   ├── HeroVisual.tsx      # Stage + tech-stack card
@@ -143,18 +145,22 @@ The admin is part of the PHP + MySQL app and has no static/GitHub-token mode:
 | Endpoint | Methods | Purpose |
 |---|---|---|
 | `/api/content.php` | `GET` | Public published content with `ETag: W/"content-v{version}"` and `304` support |
+| `/api/announcements.php` | `GET` | Public live announcements (published and inside their start/end window, popups first) |
 | `/api/contact.php` | `POST` | Stores a booking inquiry in `contact_inquiries` and sends notification email |
 | `/api/admin/session.php` | `GET` | Current admin user + CSRF token |
 | `/api/admin/login.php` | `POST` | Sign in (CSRF-protected body `{email, password}`) |
 | `/api/admin/logout.php` | `POST` | End the admin session |
 | `/api/admin/content.php` | `GET`, `PUT` | Load content + revisions (or `?revision=N`); save content with a version check |
 | `/api/admin/inquiries.php` | `GET`, `PATCH`, `DELETE` | List the latest 100 inquiries, update status, delete |
+| `/api/admin/announcements.php` | `GET`, `POST`, `PUT`, `DELETE` | List every announcement with its status (`live` / `scheduled` / `expired` / `draft`); create, edit, delete (422 `{code: "validation", fields}` on bad input) |
+| `/api/admin/account.php` | `GET`, `PUT`, `POST` | Own profile (name + email = sign-in username); `POST` changes the password (current password required, 12+ chars with a letter and a number) and rotates the session + CSRF token |
+| `/api/admin/accounts.php` | `GET`, `POST`, `DELETE` | List administrators, create one, delete one (refuses self-deletion `{code: "self"}` and the last admin `{code: "last_admin"}`) |
 
 All admin endpoints use the same session as `/admin/`, verify CSRF with `hash_equals()` and return a JSON envelope (`{ok: true, …}` or `{ok: false, error, code?, issues?, fields?, currentVersion?}` with statuses 400/401/403/404/409/422/423/429/503).
 
 ### What you can edit
 
-The eight content tabs edit the `site_content` row (JSON in MySQL), with add / edit / delete / reorder (↑ ↓) on every list, plus an Inquiries tab for the shared inbox:
+The eight content tabs edit the `site_content` row (JSON in MySQL), with add / edit / delete / reorder (↑ ↓) on every list, plus Announcements, Inquiries and Account tabs:
 
 | Tab | Covers |
 |---|---|
@@ -166,7 +172,9 @@ The eight content tabs edit the `site_content` row (JSON in MySQL), with add / e
 | Tech stack | Six hero tech pills, marquee copy, tech stack items with icons |
 | Insights | Section/dialog copy + articles (category, date, read time, excerpt, body) |
 | Contact | Booking form labels/placeholders/notes, contact panel copy, project types |
+| Announcements | Website-wide notices: title, message, type (public holiday, maintenance, service interruption, special event, important update), tone (info / warning / critical), display (banner, notification bar, popup), start + optional end date, published toggle; live count badge on the tab |
 | Inquiries | Contact-form submissions from both `/app/` and the PHP site: read, update status (new / read / replied / archived), delete |
+| Account | Signed-in admin's name + email, password change, and the administrator list with add / delete |
 
 Before publishing, the draft is checked against [`src/data/validate.ts`](src/data/validate.ts) (required fields, 1–6 items for the main lists, exactly 6 tech pills, valid section anchors, email/URL/date formats, unique ids) and again on the server by `site_content_validate()` in [`../includes/site-content.php`](../includes/site-content.php), which mirrors the same rules. Invalid drafts are listed in the dialog instead of being saved and the API answers `422 {code: "validation", issues}`.
 

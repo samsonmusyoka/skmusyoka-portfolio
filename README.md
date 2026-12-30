@@ -11,9 +11,11 @@
 The **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + Framer Motion** portfolio in [`frontend/`](frontend/README.md) is served by the same PHP 8 + MySQL application as the rest of the site — there is no static hosting or GitHub token involved:
 
 - **Public site:** `/app/` (built by Vite into [`app/`](app), served by `router.php` / `.htaccess`)
-- **Content admin (add / edit / delete / reorder every section, read inquiries, restore revisions):** `/app/admin/` — signs in with the **same admin account as `/admin/`** (email + password from `admin_users`, PHP session cookie + CSRF token) and publishes straight to MySQL
-- **JSON API (same origin):** `/api/content.php` (published content, ETag/304), `/api/contact.php` (booking form → `contact_inquiries`), `/api/admin/*.php` (session, login, logout, content save with optimistic locking, inquiries)
-- **Content storage:** MySQL tables `site_content` (one JSON document + `version`) and `site_content_revisions` (history). [`frontend/src/data/content.json`](frontend/src/data/content.json) is the bundled default and offline fallback; the live site loads content from MySQL at boot.
+- **Content admin (add / edit / delete / reorder every section, manage announcements, manage admin accounts, read inquiries, restore revisions):** `/app/admin/` — signs in with the **same admin account as `/admin/`** (email + password from `admin_users`, PHP session cookie + CSRF token) and publishes straight to MySQL
+- **Website announcements:** the admin's **Announcements** tab publishes banners, notification bars and popups (public holidays, maintenance, service interruptions, special events, important updates) with start/end dates; they appear automatically on both the React site (`/app/`) and the PHP pages while live and disappear when expired or unpublished. Visitors can dismiss them, and dismissals are remembered per announcement until it is edited again.
+- **Admin accounts:** the admin's **Account** tab edits the signed-in administrator's name, e-mail (username) and password, and lists / adds / removes other administrators (`admin_users`, shared by `/app/admin/` and `/admin/`).
+- **JSON API (same origin):** `/api/content.php` (published content, ETag/304), `/api/announcements.php` (live announcements), `/api/contact.php` (booking form → `contact_inquiries`), `/api/admin/*.php` (session, login, logout, content save with optimistic locking, inquiries, announcements, account/accounts)
+- **Content storage:** MySQL tables `site_content` (one JSON document + `version`), `site_content_revisions` (history) and `announcements` (website notices). [`frontend/src/data/content.json`](frontend/src/data/content.json) is the bundled default and offline fallback; the live site loads content from MySQL at boot.
 - **Deployment:** the same PHP 8.1+ + MySQL host as the rest of the site. GitHub Pages cannot host this because it cannot run PHP or MySQL.
 - **Local run:** `php -S 127.0.0.1:8000 router.php` from the repository root → <http://127.0.0.1:8000/app/> and <http://127.0.0.1:8000/app/admin/>. Rebuild the bundle with `cd frontend && npm install && npm run build` (writes `../app`).
 
@@ -150,6 +152,7 @@ The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3
 │   ├── functions.php         # Escaping, URLs, CSRF, Markdown, icons, cover art, mail helper
 │   ├── content.php           # Content queries (DB first, curated fallback when offline) and normalizers
 │   ├── site-content.php      # React site content: defaults, validation, load/save, revisions
+│   ├── announcements.php     # Announcement types/tones/displays, validation, active query, bar + popup renderers
 │   ├── schema.php            # JSON-LD builders (@graph, Person, WebSite, Service, FAQ, Article…)
 │   ├── header.php            # Shared <head>, metadata, JSON-LD and site navigation
 │   ├── footer.php            # Shared footer and deferred scripts
@@ -157,13 +160,17 @@ The home page hero renders a live 3D scene on a `<canvas>` in [`assets/js/hero-3
 ├── api/                      # JSON API used by the React site and its admin (same session as /admin/)
 │   ├── _bootstrap.php        # JSON envelope, methods, body, CSRF and admin guards
 │   ├── content.php           # GET published site content (ETag / 304)
+│   ├── announcements.php     # GET live (published + in-window) website announcements
 │   ├── contact.php           # POST booking inquiry → contact_inquiries
 │   └── admin/
 │       ├── session.php       # GET current admin + CSRF token
 │       ├── login.php         # POST sign in (admin_authenticate, lockout)
 │       ├── logout.php        # POST sign out
 │       ├── content.php       # GET content + revisions, PUT save with version check
-│       └── inquiries.php     # GET / PATCH status / DELETE inquiries
+│       ├── inquiries.php     # GET / PATCH status / DELETE inquiries
+│       ├── announcements.php # GET list / POST create / PUT edit / DELETE announcements
+│       ├── account.php       # GET profile, PUT name + email, POST change password
+│       └── accounts.php      # GET list / POST create / DELETE administrator accounts
 ├── app/                      # Built React bundle (Vite output, committed; served at /app/ and /app/admin/)
 ├── frontend/                 # React + TypeScript source for app/ (see frontend/README.md)
 ├── data/
@@ -339,7 +346,7 @@ Open <http://localhost:8000/admin/login.php> and sign in.
 
 ## Database
 
-`database.sql` creates eight tables:
+`database.sql` creates nine tables:
 
 | Table | Purpose |
 |---|---|
@@ -351,6 +358,7 @@ Open <http://localhost:8000/admin/login.php> and sign in.
 | `admin_users` | Administrator accounts, lockout counters and last login |
 | `site_content` | Published React site content (one JSON row with `version`, `updated_at`, `updated_by`) |
 | `site_content_revisions` | History of every content save (version, JSON, note, `saved_by`, `created_at`) |
+| `announcements` | Website-wide announcements: title, message, type, tone, display (banner / bar / popup), start + end dates, published flag |
 
 It seeds four services and three sample testimonials. `scripts/seed.php` seeds the sample case studies and articles from `data/fallback.php`. Services and testimonials are managed directly in MySQL (for example with phpMyAdmin) or by editing the SQL; case studies and insights have full admin CRUD screens. The React site's content lives in `site_content`: `scripts/seed-content.php` seeds it from [`frontend/src/data/content.json`](frontend/src/data/content.json) (`--reset` restores the bundled default, `--status` prints the current version), and the first API call installs the tables automatically if they are missing. Edit it from `/app/admin/` or the PHP admin — every save is recorded in `site_content_revisions`.
 
@@ -382,7 +390,10 @@ Located at `/admin/login.php`:
 - **Insights:** list, create, edit Markdown articles, tags, excerpt counter, estimated read time, delete
 - **Inquiries:** filter by status (`new`, `read`, `replied`, `archived`), update status, reply by email, delete
 
-The React content admin at **`/app/admin/`** uses the same `admin_users` accounts and session (`admin_authenticate()` in [`admin/bootstrap.php`](admin/bootstrap.php)) and adds full editing of every React site section, revision history and the shared inquiry inbox. It talks to `/api/admin/*.php` with CSRF tokens and optimistic locking, and never commits to GitHub.
+The React content admin at **`/app/admin/`** uses the same `admin_users` accounts and session (`admin_authenticate()` in [`admin/bootstrap.php`](admin/bootstrap.php)) and adds full editing of every React site section, revision history, the shared inquiry inbox, announcement management and account management. It talks to `/api/admin/*.php` with CSRF tokens and optimistic locking, and never commits to GitHub.
+
+- **Announcements:** create, edit, publish/unpublish and delete website-wide notices for public holidays, maintenance windows, service interruptions, special events and important updates. Each notice has a title, message, type, colour tone (info / warning / critical), display style (banner, notification bar or popup) and optional start/end dates. Live notices appear at the top of every page on both the React site (`/app/`) and the PHP pages; scheduled notices appear automatically when their start date arrives, and expired or unpublished notices disappear from the public site. Visitors can dismiss a notice, and the dismissal is remembered in `localStorage` (`skm-ann-dismissed:{id}:{updatedAt}`) until the notice is edited again.
+- **Account:** edit the signed-in administrator's name and e-mail (the e-mail is the username for both `/app/admin/` and `/admin/`), change the password (requires the current password; at least 12 characters with a letter and a number), and add or remove other administrators. You cannot delete the account you are signed in with or the last remaining administrator, and removing an account ends its session immediately.
 
 Security details:
 

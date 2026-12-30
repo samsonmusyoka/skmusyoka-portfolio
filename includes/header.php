@@ -43,6 +43,7 @@ $navItems = [
     'contact'  => ['label' => 'Contact', 'href' => url('contact')],
 ];
 $jsonLd = json_ld_encode(schema_graph($schemaNodes));
+$siteAnnouncements = announcements_active_safe();
 ?>
 <!DOCTYPE html>
 <html lang="en-KE" data-theme="light">
@@ -108,6 +109,8 @@ $jsonLd = json_ld_encode(schema_graph($schemaNodes));
 </head>
 <body class="<?= e($bodyClass) ?>">
 <a class="skip-link" href="#main">Skip to main content</a>
+
+<?= announcements_render_bars($siteAnnouncements) ?>
 
 <header class="site-header" id="site-header">
     <div class="container header__inner">

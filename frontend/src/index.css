@@ -688,7 +688,7 @@ ol {
   display: flex;
   align-items: center;
   min-height: 100svh;
-  padding: clamp(7.2rem, 12vh, 9rem) 0 clamp(3rem, 6vh, 5rem);
+  padding: calc(clamp(7.2rem, 12vh, 9rem) + var(--announce-offset, 0px)) 0 clamp(3rem, 6vh, 5rem);
   overflow: hidden;
 }
 
@@ -2123,6 +2123,9 @@ a.contact-item:hover {
 .modal-dialog {
   width: min(800px, calc(100% - 2rem));
   max-height: min(86vh, 900px);
+  /* Tailwind's preflight zeroes margins on every element, including <dialog> —
+     restore the UA auto margins so modals are centred in the viewport. */
+  margin: auto;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 22px;
@@ -2389,7 +2392,7 @@ a.contact-item:hover {
   .hero {
     align-items: flex-start;
     min-height: auto;
-    padding-top: 7.4rem;
+    padding-top: calc(7.4rem + var(--announce-offset, 0px));
   }
 
   .hero-grid {
@@ -2517,7 +2520,7 @@ a.contact-item:hover {
   }
 
   .hero {
-    padding-top: 6.6rem;
+    padding-top: calc(6.6rem + var(--announce-offset, 0px));
     padding-bottom: 3rem;
   }
 
@@ -2719,4 +2722,236 @@ a.contact-item:hover {
   .boot-splash__dot {
     animation: none;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Website announcements: top banners / notification bars + popup dialog
+   --announce-offset is set by Announcements.tsx to the visible bar height.
+   -------------------------------------------------------------------------- */
+html {
+  scroll-padding-top: calc(92px + var(--announce-offset, 0px));
+}
+
+.site-header {
+  top: var(--announce-offset, 0px);
+}
+
+.ann-stack {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.ann-notice {
+  --ann-accent: var(--cyan);
+  --ann-tint: rgba(34, 211, 238, 0.14);
+  position: relative;
+  flex: none;
+  border-bottom: 1px solid var(--border);
+  background:
+    linear-gradient(90deg, var(--ann-tint), transparent 72%),
+    var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 18px 40px -34px rgba(0, 8, 22, 0.9);
+}
+
+.ann-notice--warning {
+  --ann-accent: var(--amber);
+  --ann-tint: rgba(245, 158, 11, 0.16);
+}
+
+.ann-notice--critical {
+  --ann-accent: #f87171;
+  --ann-tint: rgba(248, 113, 113, 0.18);
+}
+
+[data-theme="light"] .ann-notice--critical {
+  --ann-accent: #dc2626;
+  --ann-tint: rgba(220, 38, 38, 0.1);
+}
+
+.ann__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.62rem 0;
+}
+
+.ann__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--ann-accent);
+  background: var(--ann-tint);
+  border: 1px solid color-mix(in srgb, var(--ann-accent) 32%, transparent);
+}
+
+.ann__icon .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ann__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.ann-notice--banner .ann__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.55rem;
+}
+
+.ann-notice--banner .ann__title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.ann-notice--bar .ann__inner {
+  padding: 0.4rem 0;
+}
+
+.ann-notice--bar .ann__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+}
+
+.ann-notice--bar .ann__title {
+  flex: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ann-notice--bar .ann__message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ann-notice--bar .ann__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+}
+
+.ann-notice--bar .ann__icon .icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.ann__close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.ann__close:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface-strong);
+}
+
+.ann__close .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .ann-notice--bar .ann__text {
+    white-space: normal;
+    flex-wrap: wrap;
+    gap: 0.05rem 0.5rem;
+    overflow: visible;
+  }
+
+  .ann-notice--bar .ann__message {
+    overflow: visible;
+  }
+}
+
+/* Popup ------------------------------------------------------------------- */
+.ann-popup__eyebrow {
+  margin: 0 0 0.7rem;
+}
+
+.ann-popup__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.72rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--cyan);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ann-popup--warning .ann-popup__badge {
+  color: var(--amber);
+}
+
+.ann-popup--critical .ann-popup__badge {
+  color: #f87171;
+}
+
+[data-theme="light"] .ann-popup--critical .ann-popup__badge {
+  color: #dc2626;
+}
+
+.ann-popup__badge .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.ann-popup .ann-popup__message {
+  margin-top: 0.85rem;
+  color: var(--text-soft);
+  font-size: 0.96rem;
+  line-height: 1.7;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ann-popup__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.4rem;
 }

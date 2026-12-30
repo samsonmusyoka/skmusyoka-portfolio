@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Announcements } from './components/Announcements'
 import { Background } from './components/Background'
 import { CaseStudies } from './components/CaseStudies'
 import { Contact } from './components/Contact'
@@ -42,6 +43,7 @@ export default function App() {
       </a>
 
       <Background />
+      <Announcements />
       <Header theme={theme} onToggleTheme={toggleTheme} />
 
       <div className="page-shell">

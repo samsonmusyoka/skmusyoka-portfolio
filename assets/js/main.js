@@ -385,6 +385,83 @@
         });
     });
 
+    /* ------------------------------------------------------------------
+     * Website announcements (dismissible bars + popup dialog)
+     * Dismissals are remembered per announcement version in localStorage,
+     * using the same keys as the React site at /app/.
+     * ---------------------------------------------------------------- */
+    function announcementDismissed(key) {
+        if (!key) {
+            return false;
+        }
+        try {
+            return window.localStorage.getItem(key) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function rememberAnnouncementDismissal(key) {
+        if (!key) {
+            return;
+        }
+        try {
+            window.localStorage.setItem(key, '1');
+        } catch (e) { /* storage may be unavailable */ }
+    }
+
+    doc.querySelectorAll('[data-announcement-bar][data-announcement-key]').forEach(function (bar) {
+        var key = bar.getAttribute('data-announcement-key');
+        if (announcementDismissed(key)) {
+            bar.hidden = true;
+        }
+        var close = bar.querySelector('[data-announcement-dismiss]');
+        if (close) {
+            close.addEventListener('click', function () {
+                bar.hidden = true;
+                rememberAnnouncementDismissal(key);
+            });
+        }
+    });
+
+    var announcementPopup = doc.querySelector('[data-announcement-popup]');
+    if (announcementPopup) {
+        var popupKey = announcementPopup.getAttribute('data-announcement-key') || '';
+        if (!announcementDismissed(popupKey)) {
+            if (typeof announcementPopup.showModal === 'function') {
+                try {
+                    announcementPopup.showModal();
+                } catch (e) {
+                    announcementPopup.setAttribute('open', '');
+                }
+            } else {
+                announcementPopup.setAttribute('open', '');
+            }
+
+            var dismissAnnouncementPopup = function () {
+                rememberAnnouncementDismissal(popupKey);
+                if (typeof announcementPopup.close === 'function' && announcementPopup.open) {
+                    announcementPopup.close();
+                } else {
+                    announcementPopup.removeAttribute('open');
+                }
+            };
+
+            announcementPopup.querySelectorAll('[data-announcement-dismiss]').forEach(function (button) {
+                button.addEventListener('click', dismissAnnouncementPopup);
+            });
+            announcementPopup.addEventListener('cancel', function (event) {
+                event.preventDefault();
+                dismissAnnouncementPopup();
+            });
+            announcementPopup.addEventListener('click', function (event) {
+                if (event.target === announcementPopup) {
+                    dismissAnnouncementPopup();
+                }
+            });
+        }
+    }
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', function () { updateReadingProgress(window.scrollY || 0); }, { passive: true });
     onScroll();

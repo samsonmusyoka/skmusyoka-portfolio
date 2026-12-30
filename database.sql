@@ -190,6 +190,30 @@ CREATE TABLE IF NOT EXISTS site_content_revisions (
     KEY idx_revisions_version (version)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ----------------------------------------------------------------------------
+-- Website announcements (public holidays, maintenance, service interruptions,
+-- special events, important updates). Managed at /app/admin/ → Announcements
+-- and shown on /app/ (React) and the PHP site while published and between
+-- starts_at and ends_at. Also created automatically on first use.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS announcements (
+    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title         VARCHAR(120) NOT NULL,
+    message       VARCHAR(600) NOT NULL,
+    type          ENUM('holiday','maintenance','outage','event','update') NOT NULL DEFAULT 'update',
+    tone          ENUM('info','warning','critical') NOT NULL DEFAULT 'info',
+    display       ENUM('banner','bar','popup') NOT NULL DEFAULT 'banner',
+    starts_at     DATETIME NOT NULL,
+    ends_at       DATETIME NULL,
+    is_published  TINYINT(1) NOT NULL DEFAULT 1,
+    created_by    VARCHAR(190) NOT NULL DEFAULT '',
+    updated_by    VARCHAR(190) NOT NULL DEFAULT '',
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_announcements_active (is_published, starts_at, ends_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================================
 -- Seed: services (projects and articles are seeded by scripts/seed.php)
 -- ============================================================================
