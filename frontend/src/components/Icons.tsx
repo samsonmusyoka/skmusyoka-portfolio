@@ -1,7 +1,7 @@
-import type { IconName } from '../data/content'
+import type { IconName } from '../data/icons'
 
 type IconProps = {
-  name: IconName
+  name: string
   className?: string
 }
 
@@ -163,6 +163,7 @@ const paths: Record<IconName, React.ReactNode> = {
 }
 
 export function Icon({ name, className = 'icon' }: IconProps) {
+  const glyph = paths[name as IconName] ?? paths.spark
   return (
     <svg
       className={className}
@@ -175,7 +176,7 @@ export function Icon({ name, className = 'icon' }: IconProps) {
       aria-hidden="true"
       focusable="false"
     >
-      {paths[name]}
+      {glyph}
     </svg>
   )
 }

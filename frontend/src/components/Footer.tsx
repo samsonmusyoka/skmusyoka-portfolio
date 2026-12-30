@@ -1,16 +1,16 @@
-import { brand, navItems } from '../data/content'
+import { brand, copy, navItems } from '../data/content'
 import { asset } from '../lib/asset'
 import { Icon } from './Icons'
-
-const socials = [
-  { label: 'LinkedIn', href: brand.socials.linkedin, icon: 'linkedin' as const },
-  { label: 'GitHub', href: brand.socials.github, icon: 'github' as const },
-  { label: 'X (Twitter)', href: brand.socials.x, icon: 'x' as const },
-]
 
 const CURRENT_YEAR = new Date().getFullYear()
 
 export function Footer() {
+  const socials = [
+    { label: 'LinkedIn', href: brand.socials.linkedin, icon: 'linkedin' as const },
+    { label: 'GitHub', href: brand.socials.github, icon: 'github' as const },
+    { label: 'X (Twitter)', href: brand.socials.x, icon: 'x' as const },
+  ].filter((social) => social.href.trim().length > 0)
+
   return (
     <footer className="site-footer">
       <div className="container">
@@ -25,14 +25,11 @@ export function Footer() {
                 <span className="brand-sub">{brand.subBrand}</span>
               </span>
             </a>
-            <p className="footer-blurb">
-              Cloud architecture, n8n automation and dependable ICT systems for SMEs and startups — built in Nairobi,
-              delivered worldwide.
-            </p>
+            <p className="footer-blurb">{copy.footer.blurb}</p>
           </div>
 
           <nav aria-label="Footer">
-            <p className="footer-heading">Explore</p>
+            <p className="footer-heading">{copy.footer.exploreHeading}</p>
             <div className="footer-links">
               {navItems.map((item) => (
                 <a key={item.href} href={item.href}>
@@ -44,7 +41,7 @@ export function Footer() {
           </nav>
 
           <div>
-            <p className="footer-heading">Elsewhere</p>
+            <p className="footer-heading">{copy.footer.elsewhereHeading}</p>
             <div className="footer-social">
               {socials.map((social) => (
                 <a key={social.label} href={social.href} target="_blank" rel="noreferrer noopener" aria-label={social.label}>
@@ -56,8 +53,15 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {CURRENT_YEAR} {brand.name}. All rights reserved.</span>
-          <span>{brand.location}</span>
+          <span>
+            © {CURRENT_YEAR} {brand.name}. {copy.footer.rights}
+          </span>
+          <span className="footer-bottom__meta">
+            <span>{brand.location}</span>
+            <a className="footer-admin" href={asset('admin/')}>
+              Admin
+            </a>
+          </span>
         </div>
       </div>
     </footer>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { insights } from '../data/content'
+import { copy, insights } from '../data/content'
 import { STAGGER } from '../lib/motion'
 import { Dialog } from './Dialog'
 import { Icon } from './Icons'
@@ -8,23 +8,21 @@ import { Reveal } from './Reveal'
 export function Insights() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const active = insights.find((item) => item.id === activeId) ?? null
+  const text = copy.insights
 
   return (
     <section id="insights" className="section" aria-labelledby="insights-title">
       <div className="container">
         <div className="section-head">
           <Reveal className="section-head__copy">
-            <span className="eyebrow">Insights</span>
+            <span className="eyebrow">{text.eyebrow}</span>
             <h2 id="insights-title" className="section-title">
-              Notes from real builds.
+              {text.title}
             </h2>
-            <p className="section-lead">
-              Practical write-ups on cloud migrations, automation and technical leadership for teams that are growing
-              faster than their systems.
-            </p>
+            <p className="section-lead">{text.lead}</p>
           </Reveal>
           <Reveal className="section-head__aside" delay={STAGGER}>
-            <p>Short, field-tested reads — the same guidance I give clients during an engagement, written down.</p>
+            <p>{text.aside}</p>
           </Reveal>
         </div>
 
@@ -47,7 +45,7 @@ export function Insights() {
                   aria-haspopup="dialog"
                   onClick={() => setActiveId(article.id)}
                 >
-                  Read article
+                  {text.cardLink}
                   <Icon name="arrowRight" />
                 </button>
               </div>
@@ -67,21 +65,18 @@ export function Insights() {
             </p>
             <h2 id="insight-dialog-title">{active.title}</h2>
 
-            {active.body.map((paragraph) => (
-              <p key={paragraph.slice(0, 32)} className="modal-summary">
+            {active.body.map((paragraph, index) => (
+              <p key={index} className="modal-summary">
                 {paragraph}
               </p>
             ))}
 
             <div className="modal-section">
-              <h3>Put this into practice</h3>
-              <p>
-                Want a second opinion on where this applies to your business? Book a free consultation and bring your
-                current setup — you&rsquo;ll leave with clear next steps either way.
-              </p>
+              <h3>{text.practiceHeading}</h3>
+              <p>{text.practiceBody}</p>
               <p>
                 <a className="btn btn-primary btn-sm" href="#contact" onClick={() => setActiveId(null)}>
-                  Book a free consultation
+                  {text.practiceCta}
                   <Icon name="arrowRight" />
                 </a>
               </p>

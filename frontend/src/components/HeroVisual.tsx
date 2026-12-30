@@ -1,4 +1,4 @@
-import { techPills } from '../data/content'
+import { copy, techPills } from '../data/content'
 import type { Theme } from '../hooks/useTheme'
 import { HeroScene } from './HeroScene'
 
@@ -14,16 +14,18 @@ export function HeroVisual({ theme, reduced }: HeroVisualProps) {
         <div className="scene-fallback-wrap">
           <HeroScene theme={theme} reduced={reduced} />
         </div>
-        <span className="scene-hint" aria-hidden="true">
-          <span className="scene-hint__line" />
-          Live cloud topology
-        </span>
+        {copy.hero.sceneHint ? (
+          <span className="scene-hint" aria-hidden="true">
+            <span className="scene-hint__line" />
+            {copy.hero.sceneHint}
+          </span>
+        ) : null}
       </div>
 
       <aside className="tech-stack-card" aria-label="Current tech stack">
         <div className="tech-stack-card__head">
-          <span className="tech-stack-card__label">Tech stack</span>
-          <span className="live-indicator">Live</span>
+          <span className="tech-stack-card__label">{copy.hero.stackLabel}</span>
+          {copy.hero.stackStatus ? <span className="live-indicator">{copy.hero.stackStatus}</span> : null}
         </div>
         <ul className="tech-pills">
           {techPills.map((pill) => (

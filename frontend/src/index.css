@@ -1165,7 +1165,7 @@ ol {
    -------------------------------------------------------------------------- */
 .services-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.15rem;
 }
 
@@ -1357,7 +1357,7 @@ ol {
 .timeline__steps {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--timeline-cols, 4), minmax(0, 1fr));
   gap: 1.4rem;
 }
 
@@ -1427,7 +1427,7 @@ ol {
    -------------------------------------------------------------------------- */
 .case-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.15rem;
 }
 
@@ -1661,7 +1661,7 @@ ol {
    -------------------------------------------------------------------------- */
 .insights-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 1.15rem;
 }
 
@@ -2096,6 +2096,25 @@ a.contact-item:hover {
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.04em;
+}
+
+.footer-bottom__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.footer-admin {
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.footer-admin:hover {
+  color: var(--cyan);
+  border-bottom-color: currentColor;
 }
 
 /* --------------------------------------------------------------------------

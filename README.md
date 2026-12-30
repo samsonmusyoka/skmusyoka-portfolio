@@ -11,10 +11,11 @@
 In addition to the PHP site, this repository contains a standalone **React 19 + TypeScript + Tailwind CSS v4 + React Three Fiber + Framer Motion** portfolio app in [`frontend/`](frontend/README.md).
 
 - **Live URL:** <https://samsonmusyoka.github.io/skmusyoka-portfolio/>
+- **Content admin (add / edit / delete / reorder every section):** <https://samsonmusyoka.github.io/skmusyoka-portfolio/admin/> — signs in with a GitHub fine-grained token (Contents: read & write on this repo; optional Actions: read-only for deploy status) and publishes by committing [`frontend/src/data/content.json`](frontend/src/data/content.json) to `main`, which triggers the Pages rebuild. Full setup steps are in [`frontend/README.md`](frontend/README.md#content-admin).
 - **Deployed by:** [`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main` that touches `frontend/` (Pages source must be set to **GitHub Actions**)
-- **Local preview:** `cd frontend && npm install && npm run build && npm run preview` → <http://127.0.0.1:4173/skmusyoka-portfolio/>
+- **Local preview:** `cd frontend && npm install && npm run build && npm run preview` → <http://127.0.0.1:4173/skmusyoka-portfolio/> (admin: <http://127.0.0.1:4173/skmusyoka-portfolio/admin/>)
 
-The PHP application in the repository root is unchanged and still deployable to any PHP 8.1+ host. See [`frontend/README.md`](frontend/README.md) for the React app's structure, design system and scene details.
+All React site copy lives in one typed JSON file, [`frontend/src/data/content.json`](frontend/src/data/content.json), so it can be edited from the admin or by hand; a change that breaks its structure fails the build. The PHP application in the repository root is unchanged and still deployable to any PHP 8.1+ host. See [`frontend/README.md`](frontend/README.md) for the React app's structure, design system, scene details and admin.
 
 ---
 

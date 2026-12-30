@@ -1,4 +1,4 @@
-import { brand } from '../data/content'
+import { brand, copy } from '../data/content'
 import type { Theme } from '../hooks/useTheme'
 import { HeroVisual } from './HeroVisual'
 import { Icon } from './Icons'
@@ -7,6 +7,9 @@ type HeroProps = {
   theme: Theme
   reduced: boolean
 }
+
+const [firstName, ...restOfName] = brand.name.trim().split(/\s+/)
+const lastName = restOfName.join(' ')
 
 export function Hero({ theme, reduced }: HeroProps) {
   return (
@@ -19,8 +22,8 @@ export function Hero({ theme, reduced }: HeroProps) {
           </p>
 
           <h1 id="hero-title" className="hero-name">
-            <span>Samson</span>
-            <span className="gradient-text">Musyoka</span>
+            <span>{firstName}</span>
+            {lastName ? <span className="gradient-text">{lastName}</span> : null}
           </h1>
 
           <p className="hero-role">{brand.role}</p>
@@ -29,11 +32,11 @@ export function Hero({ theme, reduced }: HeroProps) {
 
           <div className="hero-actions">
             <a className="btn btn-primary btn-lg" href="#contact">
-              Book a Free Consultation
+              {copy.hero.ctaPrimary}
               <Icon name="arrowRight" />
             </a>
             <a className="btn btn-secondary btn-lg" href="#case-studies">
-              View Case Studies
+              {copy.hero.ctaSecondary}
               <Icon name="arrowUpRight" />
             </a>
           </div>
@@ -51,7 +54,7 @@ export function Hero({ theme, reduced }: HeroProps) {
 
           <a className="scroll-cue" href="#services" aria-label="Scroll to services">
             <span className="scroll-cue__rail" aria-hidden="true" />
-            Scroll to explore
+            {copy.hero.scrollCue}
           </a>
         </div>
 

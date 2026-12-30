@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { navItems, brand } from '../data/content'
+import { navItems, brand, copy } from '../data/content'
 import { useActiveSection } from '../hooks/useActiveSection'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { Theme } from '../hooks/useTheme'
@@ -126,7 +126,7 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
           </button>
 
           <a className="btn btn-primary btn-sm header-cta" href="#contact">
-            Book a free consultation
+            {copy.header.cta}
             <Icon name="arrowRight" />
           </a>
 
@@ -171,7 +171,7 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
                 </a>
               ))}
               <a className="btn btn-primary" href="#contact" onClick={(event) => handleMobileNav(event, '#contact')}>
-                Book a free consultation
+                {copy.header.cta}
                 <Icon name="arrowRight" />
               </a>
             </div>

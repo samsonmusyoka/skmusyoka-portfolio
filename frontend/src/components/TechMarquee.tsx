@@ -1,11 +1,11 @@
-import { techStack } from '../data/content'
+import { copy, techStack } from '../data/content'
 import { Icon } from './Icons'
 
 function MarqueeGroup({ hidden = false }: { hidden?: boolean }) {
   return (
     <ul className="marquee-group" aria-hidden={hidden ? 'true' : undefined}>
-      {techStack.map((tech) => (
-        <li key={tech.name} className="tech-logo">
+      {techStack.map((tech, index) => (
+        <li key={`${index}-${tech.name}`} className="tech-logo">
           <Icon name={tech.icon} />
           <span>{tech.name}</span>
         </li>
@@ -20,9 +20,9 @@ export function TechMarquee() {
       <div className="container">
         <div className="marquee-head">
           <h2 id="stack-title" className="eyebrow">
-            Tech stack
+            {copy.marquee.title}
           </h2>
-          <span className="marquee-head__hint">Hover to pause</span>
+          {copy.marquee.hint ? <span className="marquee-head__hint">{copy.marquee.hint}</span> : null}
         </div>
 
         <div className="marquee-mask">

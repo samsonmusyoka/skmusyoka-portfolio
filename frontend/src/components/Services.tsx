@@ -1,28 +1,24 @@
-import { services } from '../data/content'
+import { copy, services } from '../data/content'
 import { STAGGER } from '../lib/motion'
 import { Icon } from './Icons'
 import { Reveal } from './Reveal'
 
 export function Services() {
+  const total = String(services.length).padStart(2, '0')
+
   return (
     <section id="services" className="section" aria-labelledby="services-title">
       <div className="container">
         <div className="section-head">
           <Reveal className="section-head__copy">
-            <span className="eyebrow">Services</span>
+            <span className="eyebrow">{copy.services.eyebrow}</span>
             <h2 id="services-title" className="section-title">
-              Three ways I help growing teams move faster.
+              {copy.services.title}
             </h2>
-            <p className="section-lead">
-              Focused engagements that fix the systems slowing you down — each scoped to a business outcome, documented
-              for your team, and delivered without enterprise overhead.
-            </p>
+            <p className="section-lead">{copy.services.lead}</p>
           </Reveal>
           <Reveal className="section-head__aside" delay={STAGGER}>
-            <p>
-              Not sure where to start? The free consultation is where we figure out which of these actually matters for
-              your next quarter.
-            </p>
+            <p>{copy.services.aside}</p>
           </Reveal>
         </div>
 
@@ -33,15 +29,17 @@ export function Services() {
                 <span className="icon-badge" aria-hidden="true">
                   <Icon name={service.icon} />
                 </span>
-                <span className="service-card__index">0{index + 1} / 03</span>
+                <span className="service-card__index">
+                  {String(index + 1).padStart(2, '0')} / {total}
+                </span>
               </div>
 
               <h3>{service.title}</h3>
               <p className="service-card__desc">{service.description}</p>
 
               <ul className="service-outcomes">
-                {service.outcomes.map((outcome) => (
-                  <li key={outcome}>
+                {service.outcomes.map((outcome, outcomeIndex) => (
+                  <li key={`${outcomeIndex}-${outcome}`}>
                     <Icon name="check" />
                     <span>{outcome}</span>
                   </li>

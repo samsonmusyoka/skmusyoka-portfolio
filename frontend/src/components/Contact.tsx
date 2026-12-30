@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { brand, projectTypes } from '../data/content'
+import { brand, copy, projectTypes } from '../data/content'
 import { Icon } from './Icons'
 
 type FormState = {
@@ -38,6 +38,7 @@ export function Contact() {
   const [form, setForm] = useState<FormState>(initialForm)
   const [errors, setErrors] = useState<FormErrors>({})
   const [mailtoHref, setMailtoHref] = useState<string | null>(null)
+  const text = copy.contact
 
   const update =
     (field: keyof FormState) =>
@@ -86,41 +87,32 @@ export function Contact() {
       <div className="container">
         <div className="section-head">
           <div className="section-head__copy">
-            <span className="eyebrow">Contact</span>
+            <span className="eyebrow">{text.eyebrow}</span>
             <h2 id="contact-title" className="section-title">
-              Let&rsquo;s map your next system.
+              {text.title}
             </h2>
-            <p className="section-lead">
-              Tell me what&rsquo;s slowing the business down and I&rsquo;ll reply within one business day with honest
-              next steps — whether that&rsquo;s a scoped engagement or a pointer in the right direction.
-            </p>
+            <p className="section-lead">{text.lead}</p>
           </div>
           <div className="section-head__aside">
-            <p>
-              Prefer to talk first? Book a free 30-minute consultation and bring your current setup, budget range and
-              the outcome you need.
-            </p>
+            <p>{text.aside}</p>
           </div>
         </div>
 
         <div className="contact-grid">
           <div className="contact-form-card glass">
-            <h3>Request a free consultation</h3>
-            <p className="contact-form-card__intro">
-              Share a few details below. The more specific you are about the bottleneck, the more useful my first reply
-              will be.
-            </p>
+            <h3>{text.formTitle}</h3>
+            <p className="contact-form-card__intro">{text.formIntro}</p>
 
             <form className="booking-form" noValidate onSubmit={handleSubmit}>
               <div className="form-row">
                 <div className={`form-field${errors.name ? ' has-error' : ''}`}>
-                  <label htmlFor="contact-name">Full name</label>
+                  <label htmlFor="contact-name">{text.nameLabel}</label>
                   <input
                     id="contact-name"
                     name="name"
                     type="text"
                     autoComplete="name"
-                    placeholder="Jane Wanjiku"
+                    placeholder={text.namePlaceholder}
                     value={form.name}
                     onChange={update('name')}
                     aria-invalid={errors.name ? 'true' : undefined}
@@ -135,13 +127,13 @@ export function Contact() {
                 </div>
 
                 <div className={`form-field${errors.email ? ' has-error' : ''}`}>
-                  <label htmlFor="contact-email">Work email</label>
+                  <label htmlFor="contact-email">{text.emailLabel}</label>
                   <input
                     id="contact-email"
                     name="email"
                     type="email"
                     autoComplete="email"
-                    placeholder="jane@company.co.ke"
+                    placeholder={text.emailPlaceholder}
                     value={form.email}
                     onChange={update('email')}
                     aria-invalid={errors.email ? 'true' : undefined}
@@ -159,21 +151,21 @@ export function Contact() {
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="contact-company">
-                    Company <span aria-hidden="true">(optional)</span>
+                    {text.companyLabel} <span aria-hidden="true">{text.companyOptional}</span>
                   </label>
                   <input
                     id="contact-company"
                     name="company"
                     type="text"
                     autoComplete="organization"
-                    placeholder="Company or project name"
+                    placeholder={text.companyPlaceholder}
                     value={form.company}
                     onChange={update('company')}
                   />
                 </div>
 
                 <div className={`form-field${errors.projectType ? ' has-error' : ''}`}>
-                  <label htmlFor="contact-project-type">Project type</label>
+                  <label htmlFor="contact-project-type">{text.projectTypeLabel}</label>
                   <select
                     id="contact-project-type"
                     name="projectType"
@@ -184,7 +176,7 @@ export function Contact() {
                     required
                   >
                     <option value="" disabled>
-                      Select one…
+                      {text.projectTypePlaceholder}
                     </option>
                     {projectTypes.map((type) => (
                       <option key={type} value={type}>
@@ -201,12 +193,12 @@ export function Contact() {
               </div>
 
               <div className={`form-field${errors.message ? ' has-error' : ''}`}>
-                <label htmlFor="contact-message">What are you trying to fix or build?</label>
+                <label htmlFor="contact-message">{text.messageLabel}</label>
                 <textarea
                   id="contact-message"
                   name="message"
                   rows={5}
-                  placeholder="Example: We process about 200 supplier invoices a month by hand and want approvals and reminders automated in n8n."
+                  placeholder={text.messagePlaceholder}
                   value={form.message}
                   onChange={update('message')}
                   aria-invalid={errors.message ? 'true' : undefined}
@@ -222,12 +214,10 @@ export function Contact() {
 
               <div className="form-foot">
                 <button type="submit" className="btn btn-primary btn-lg">
-                  Send request
+                  {text.submitLabel}
                   <Icon name="arrowRight" />
                 </button>
-                <p className="form-note">
-                  This form opens your email app with everything filled in — nothing is sent or stored by this site.
-                </p>
+                <p className="form-note">{text.formNote}</p>
               </div>
 
               {mailtoHref ? (
@@ -241,11 +231,8 @@ export function Contact() {
           </div>
 
           <aside className="contact-panel glass" aria-label="Other ways to reach Samson">
-            <h3>Book directly or reach out</h3>
-            <p className="contact-panel__intro">
-              Prefer a conversation to a form? Grab a slot for a free consultation or send a note — whichever is easier
-              for you.
-            </p>
+            <h3>{text.panelTitle}</h3>
+            <p className="contact-panel__intro">{text.panelIntro}</p>
 
             <div className="contact-list">
               <a className="contact-item" href={brand.calendarUrl}>
@@ -253,8 +240,8 @@ export function Contact() {
                   <Icon name="calendar" />
                 </span>
                 <span className="contact-item__copy">
-                  <span className="contact-item__label">Free consultation</span>
-                  <span className="contact-item__value">Book a 30-minute call</span>
+                  <span className="contact-item__label">{text.consultationLabel}</span>
+                  <span className="contact-item__value">{text.consultationValue}</span>
                   <span className="contact-item__hint">{brand.responseTime}</span>
                 </span>
               </a>
@@ -264,9 +251,9 @@ export function Contact() {
                   <Icon name="mail" />
                 </span>
                 <span className="contact-item__copy">
-                  <span className="contact-item__label">Email</span>
+                  <span className="contact-item__label">{text.emailItemLabel}</span>
                   <span className="contact-item__value">{brand.email}</span>
-                  <span className="contact-item__hint">Best for briefs, documents and introductions</span>
+                  <span className="contact-item__hint">{text.emailItemHint}</span>
                 </span>
               </a>
 
@@ -275,16 +262,16 @@ export function Contact() {
                   <Icon name="pin" />
                 </span>
                 <span className="contact-item__copy">
-                  <span className="contact-item__label">Location</span>
+                  <span className="contact-item__label">{text.locationItemLabel}</span>
                   <span className="contact-item__value">{brand.location}</span>
-                  <span className="contact-item__hint">Working with SMEs and startups worldwide</span>
+                  <span className="contact-item__hint">{text.locationItemHint}</span>
                 </span>
               </div>
             </div>
 
             <p className="contact-panel__foot">
               <span className="status-dot" aria-hidden="true" />
-              Available for 2026 projects
+              {text.panelFoot}
             </p>
           </aside>
         </div>
