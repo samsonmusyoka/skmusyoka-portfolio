@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, json, session
+          coverage: none
+
+      - name: Lint PHP files
+        run: |
+          set -euo pipefail
+          find . -type f -name '*.php' -not -path './.git/*' -print0 \
+            | xargs -0 -n1 php -l
+
+  assets:
+    name: Validate JS and SVG
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check JavaScript syntax
+        run: |
+          set -euo pipefail
+          for file in assets/js/*.js; do
+            node --check "$file"
+          done
+
+      - name: Validate SVG assets are well-formed XML
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          import sys
+          import xml.etree.ElementTree as ET
+
+          failed = False
+          for path in sorted(pathlib.Path("assets/img").glob("*.svg")):
+              try:
+                  ET.parse(path)
+                  print(f"OK   {path}")
+              except ET.ParseError as exc:
+                  failed = True
+                  print(f"FAIL {path}: {exc}", file=sys.stderr)
+          sys.exit(1 if failed else 0)
+          PY

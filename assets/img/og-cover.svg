@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Samson Musyoka — Cloud Engineer, AWS Solutions Architect, n8n Automation Expert and ICT Consultant in Nairobi, Kenya">
+  <defs>
+    <linearGradient id="og-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="0.58" stop-color="#0a1b30"/>
+      <stop offset="1" stop-color="#071321"/>
+    </linearGradient>
+    <radialGradient id="og-glow-blue" cx="0.86" cy="0.2" r="0.62">
+      <stop offset="0" stop-color="#2563eb" stop-opacity="0.46"/>
+      <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="og-glow-green" cx="0.08" cy="0.96" r="0.55">
+      <stop offset="0" stop-color="#059669" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#059669" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="og-core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="0.55" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <pattern id="og-grid" width="52" height="52" patternUnits="userSpaceOnUse">
+      <path d="M52 0H0V52" fill="none" stroke="#7dd3fc" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#og-bg)"/>
+  <rect width="1200" height="630" fill="url(#og-glow-blue)"/>
+  <rect width="1200" height="630" fill="url(#og-glow-green)"/>
+  <rect width="1200" height="630" fill="url(#og-grid)"/>
+
+  <!-- Brand mark -->
+  <g transform="translate(76 72)">
+    <rect width="58" height="58" rx="16" fill="url(#og-core)"/>
+    <text x="29" y="38" text-anchor="middle" font-family="Sora, Inter, 'Segoe UI', system-ui, sans-serif" font-size="24" font-weight="800" letter-spacing="-1.5" fill="#ffffff">SM</text>
+    <text x="76" y="26" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="19" font-weight="700" fill="#edf5ff">Samson Musyoka</text>
+    <text x="76" y="47" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="12" font-weight="700" letter-spacing="2.5" fill="#8ea7c4">SK MUSYOKA · NAIROBI, KENYA</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="76" y="228" font-family="Sora, Inter, 'Segoe UI', system-ui, sans-serif" font-size="84" font-weight="800" letter-spacing="-4" fill="#f8fbff">Samson Musyoka</text>
+  <text x="76" y="288" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="30" font-weight="650" fill="#7dd3fc">Cloud Engineer · AWS Solutions Architect</text>
+  <text x="76" y="329" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="30" font-weight="650" fill="#7dd3fc">n8n Automation Expert · ICT Consultant</text>
+
+  <text x="76" y="392" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="21" fill="#b7c9df">Helping SMEs and startups migrate to AWS, automate operations,</text>
+  <text x="76" y="423" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="21" fill="#b7c9df">and build reliable digital systems that scale.</text>
+
+  <!-- Availability pill -->
+  <g transform="translate(76 466)">
+    <rect width="304" height="48" rx="24" fill="#34d399" fill-opacity="0.1" stroke="#34d399" stroke-opacity="0.42"/>
+    <circle cx="28" cy="24" r="6" fill="#34d399"/>
+    <circle cx="28" cy="24" r="11" fill="none" stroke="#34d399" stroke-opacity="0.35"/>
+    <text x="48" y="30" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="700" fill="#a7f3d0">Available for 2026 projects</text>
+  </g>
+
+  <text x="76" y="572" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="20" font-weight="650" fill="#7dd3fc">skmusyoka.in</text>
+  <text x="238" y="572" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="20" fill="#6f8cae">·  @skmusyoka_  ·  linkedin.com/in/skmusyoka</text>
+
+  <!-- Orbital 3D-style illustration -->
+  <g transform="translate(930 292)">
+    <circle r="206" fill="#0b2038" fill-opacity="0.72" stroke="#7dd3fc" stroke-opacity="0.16"/>
+    <circle r="150" fill="none" stroke="#7dd3fc" stroke-opacity="0.16" stroke-dasharray="4 8"/>
+    <ellipse rx="196" ry="76" fill="none" stroke="#38bdf8" stroke-opacity="0.46" stroke-width="2" transform="rotate(-26)"/>
+    <ellipse rx="196" ry="76" fill="none" stroke="#34d399" stroke-opacity="0.36" stroke-width="2" transform="rotate(32)"/>
+    <ellipse rx="176" ry="62" fill="none" stroke="#a78bfa" stroke-opacity="0.38" stroke-width="2" transform="rotate(78)"/>
+
+    <!-- Core badge -->
+    <rect x="-76" y="-76" width="152" height="152" rx="40" fill="url(#og-core)"/>
+    <rect x="-76" y="-76" width="152" height="152" rx="40" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+    <text x="0" y="12" text-anchor="middle" font-family="Sora, Inter, 'Segoe UI', system-ui, sans-serif" font-size="52" font-weight="800" letter-spacing="-3" fill="#ffffff">SM</text>
+    <text x="0" y="38" text-anchor="middle" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="11" font-weight="700" letter-spacing="2.4" fill="#dbeafe">SK MUSYOKA</text>
+
+    <!-- Satellite nodes -->
+    <g font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="16" font-weight="700">
+      <g transform="translate(-158 -122)">
+        <rect x="-44" y="-19" width="88" height="38" rx="19" fill="#07111f" fill-opacity="0.88" stroke="#7dd3fc" stroke-opacity="0.42"/>
+        <text x="0" y="6" text-anchor="middle" fill="#dbeafe">AWS</text>
+      </g>
+      <g transform="translate(146 -126)">
+        <rect x="-44" y="-19" width="88" height="38" rx="19" fill="#07111f" fill-opacity="0.88" stroke="#fcd34d" stroke-opacity="0.42"/>
+        <text x="0" y="6" text-anchor="middle" fill="#dbeafe">n8n</text>
+      </g>
+      <g transform="translate(172 40)">
+        <rect x="-52" y="-19" width="104" height="38" rx="19" fill="#07111f" fill-opacity="0.88" stroke="#6ee7b7" stroke-opacity="0.42"/>
+        <text x="0" y="6" text-anchor="middle" fill="#dbeafe">Docker</text>
+      </g>
+      <g transform="translate(-166 68)">
+        <rect x="-52" y="-19" width="104" height="38" rx="19" fill="#07111f" fill-opacity="0.88" stroke="#c4b5fd" stroke-opacity="0.42"/>
+        <text x="0" y="6" text-anchor="middle" fill="#dbeafe">Linux</text>
+      </g>
+      <g transform="translate(20 186)">
+        <rect x="-64" y="-19" width="128" height="38" rx="19" fill="#07111f" fill-opacity="0.88" stroke="#7dd3fc" stroke-opacity="0.42"/>
+        <text x="0" y="6" text-anchor="middle" fill="#dbeafe">APIs · MySQL</text>
+      </g>
+    </g>
+
+    <!-- Node dots -->
+    <circle cx="-186" cy="18" r="6" fill="#34d399"/>
+    <circle cx="150" cy="-68" r="6" fill="#38bdf8"/>
+    <circle cx="-128" cy="-58" r="5" fill="#a78bfa"/>
+    <circle cx="94" cy="152" r="5" fill="#fbbf24"/>
+  </g>
+</svg>

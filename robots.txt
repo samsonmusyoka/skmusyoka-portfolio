@@ -1,0 +1,23 @@
+# robots.txt for https://skmusyoka.in
+# Samson Musyoka (SK Musyoka) — Cloud Engineer, AWS Solutions Architect & n8n Automation Expert
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /config/
+Disallow: /includes/
+Disallow: /data/
+Disallow: /scripts/
+Disallow: /*?q=
+
+# Allow social preview crawlers to fetch the Open Graph image
+User-agent: Twitterbot
+Allow: /assets/img/
+
+User-agent: facebookexternalhit
+Allow: /assets/img/
+
+User-agent: LinkedInBot
+Allow: /assets/img/
+
+Sitemap: https://skmusyoka.in/sitemap.xml

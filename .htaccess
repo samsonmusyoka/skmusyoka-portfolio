@@ -1,0 +1,121 @@
+# ============================================================================
+#  Samson Musyoka (SK Musyoka) — Apache configuration
+#  Works on shared hosting (cPanel/LiteSpeed) and Apache 2.4 with AllowOverride.
+#  Requires mod_rewrite. Redirects assume the site is served from a domain root.
+# ============================================================================
+
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+    AddType image/svg+xml .svg
+    AddType image/webp .webp
+    AddType application/javascript .js
+    AddType text/javascript .mjs
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # ------------------------------------------------------------------
+    # Optional canonical host + HTTPS redirects.
+    # Uncomment BOTH blocks after SSL is active and APP_URL is https.
+    # ------------------------------------------------------------------
+    # RewriteCond %{HTTPS} !=on
+    # RewriteRule ^ https://skmusyoka.in%{REQUEST_URI} [L,R=301]
+    #
+    # RewriteCond %{HTTP_HOST} ^www\.skmusyoka\.in$ [NC]
+    # RewriteRule ^ https://skmusyoka.in%{REQUEST_URI} [L,R=301]
+
+    # ------------------------------------------------------------------
+    # Block dotfiles (.env, .git, .htaccess) except ACME challenges.
+    # ------------------------------------------------------------------
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+
+    # ------------------------------------------------------------------
+    # Block application internals, documentation, dumps and dev scripts.
+    # ------------------------------------------------------------------
+    RewriteRule ^(?:config|includes|data|scripts|admin/includes)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:README\.md|LICENSE|database\.sql|router\.php|composer\.(?:json|lock)|package(?:-lock)?\.json)(?:$|/) - [F,L,NC]
+    RewriteRule \.(?:sql|md|log|env|ini|bak|sh|lock)$ - [F,L,NC]
+
+    # ------------------------------------------------------------------
+    # 301: remove index.php and .php duplicates from public URLs.
+    # ------------------------------------------------------------------
+    RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+    RewriteRule ^index\.php$ / [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+about\.php[\s?] [NC]
+    RewriteRule ^about\.php$ /about [R=301,L,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+projects\.php[\s?] [NC]
+    RewriteRule ^projects\.php$ /projects [R=301,L,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+insights\.php[\s?] [NC]
+    RewriteRule ^insights\.php$ /insights [R=301,L,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+contact\.php[\s?] [NC]
+    RewriteRule ^contact\.php$ /contact [R=301,L,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+privacy\.php[\s?] [NC]
+    RewriteRule ^privacy\.php$ /privacy [R=301,L,QSA]
+
+    # ------------------------------------------------------------------
+    # Clean URL routing
+    # ------------------------------------------------------------------
+    RewriteRule ^about/?$ about.php [L,QSA]
+    RewriteRule ^projects/?$ projects.php [L,QSA]
+    RewriteRule ^projects/([a-zA-Z0-9-]+)/?$ project-detail.php?slug=$1 [L,QSA]
+    RewriteRule ^insights/?$ insights.php [L,QSA]
+    RewriteRule ^insights/([a-zA-Z0-9-]+)/?$ post.php?slug=$1 [L,QSA]
+    RewriteRule ^contact/?$ contact.php [L,QSA]
+    RewriteRule ^privacy/?$ privacy.php [L,QSA]
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+</IfModule>
+
+# ----------------------------------------------------------------------------
+# Security headers
+# ----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+# ----------------------------------------------------------------------------
+# Compression
+# ----------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml
+    AddOutputFilterByType DEFLATE application/javascript text/javascript application/json
+    AddOutputFilterByType DEFLATE image/svg+xml application/rss+xml
+</IfModule>
+
+# ----------------------------------------------------------------------------
+# Browser caching (assets are cache-busted with ?v=filemtime)
+# ----------------------------------------------------------------------------
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 month"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType text/html "access plus 0 seconds"
+    ExpiresByType application/xml "access plus 1 hour"
+    ExpiresByType text/xml "access plus 1 hour"
+</IfModule>
+
+# ----------------------------------------------------------------------------
+# Error pages
+# ----------------------------------------------------------------------------
+ErrorDocument 404 /404.php
